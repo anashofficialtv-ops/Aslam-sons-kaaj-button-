@@ -1,0 +1,6 @@
+{
+  "name": "Aslam Sons & Kaj Button Shop",
+  "description": "असलम सन्स काज बटन शॉप — काज बटन बुकिंग, टेलरिंग सामान ऑर्डर, रेट लिस्ट और दुकान प्रबंधन।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

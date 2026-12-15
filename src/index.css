@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant brown (&:where(.brown, .brown *));
+
+@layer base {
+  :root {
+    --navy-950: #061326;
+    --navy-900: #0b1f3a;
+    --navy-800: #122d52;
+    --gold-500: #c99a2e;
+    --gold-400: #ddb145;
+    --app-bg: #f6f7fa;
+    --app-text: #0b1f3a;
+    --card-bg: #ffffff;
+    --card-subtle: #f4f6fa;
+    --card-border: #e2e8f0;
+    --header-bg: #0b1f3a;
+  }
+
+  .dark {
+    --app-bg: #07111f;
+    --app-text: #f1f5f9;
+    --card-bg: #0d1d34;
+    --card-subtle: #081426;
+    --card-border: #1e293b;
+    --header-bg: #06101e;
+  }
+
+  .brown {
+    --app-bg: #f5ece0;
+    --app-text: #2c1810;
+    --card-bg: #fffaf3;
+    --card-subtle: #efe3d2;
+    --card-border: #d9c3a9;
+    --header-bg: #3b2214;
+  }
+
+  html {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html[lang='ur'] {
+    font-family: 'Noto Sans Arabic', 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+
+  .app-canvas {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+
+  /* Warm brown theme harmonization for cards, inputs, and borders */
+  .brown .bg-white {
+    background-color: #fffaf3;
+  }
+
+  .brown .bg-slate-50,
+  .brown .bg-\[\#F4F6FA\],
+  .brown .bg-\[\#FAF8F2\] {
+    background-color: #f3e8d8;
+  }
+
+  .brown .bg-slate-100 {
+    background-color: #eadbc6;
+  }
+
+  .brown .border-slate-200,
+  .brown .border-slate-100,
+  .brown .divide-slate-100 > :not(:last-child) {
+    border-color: #dec9ae;
+  }
+
+  .brown .text-slate-600,
+  .brown .text-slate-700 {
+    color: #543726;
+  }
+
+  .brown .text-slate-500 {
+    color: #704d37;
+  }
+
+  .font-brand {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .font-latin {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Arabic', sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth touch feedback and clean focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #c99a2e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
