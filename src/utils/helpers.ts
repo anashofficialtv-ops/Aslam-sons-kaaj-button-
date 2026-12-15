@@ -165,20 +165,22 @@ export function buildOrderWhatsAppUrl(order: Order, settings: ShopSettings): str
   );
 
   const msg = [
-    `*नया सामान ऑर्डर — Aslam Sons & Kaj Button Shop*`,
-    `नाम: ${order.customerName}`,
+    `*नया सामान ऑर्डर पर्ची — Aslam Sons & Kaj Button Shop*`,
+    `दुकान पता: ${settings.address || 'हारून मार्केट, गांव मलाई, होडल रोड, अड्डा वाली मस्जिद के सामने'}`,
+    `------------------------------`,
+    `ग्राहक नाम: ${order.customerName}`,
     `टेलर/दुकान: ${order.tailorName}`,
     `मोबाइल: ${order.phone}`,
     `डिलीवरी: ${deliveryText}`,
-    order.address ? `पता: ${order.address}` : null,
+    order.address ? `डिलीवरी पता: ${order.address}` : null,
     ``,
-    `*सामान:*`,
+    `*चुना गया सामान:*`,
     itemsLines,
     ``,
     deliveryCharge > 0 ? `सामान का कुल: ${formatINR(subtotal)}` : null,
     deliveryCharge > 0 ? `फ़ास्ट डिलीवरी चार्ज: ${formatINR(deliveryCharge)}` : null,
-    `कुल रक़म: *${formatINR(order.totalAmount)}*`,
-    `भुगतान: ${payLabel}`,
+    `*कुल देय रक़म: ${formatINR(order.totalAmount)}*`,
+    `भुगतान तरीका: ${payLabel}`,
   ]
     .filter((line) => line !== null)
     .join('\n');
@@ -266,12 +268,14 @@ export function buildUdhariReminderWhatsAppUrl(
 ): string {
   const waNum = normalizeWhatsAppNumber(entry.phone);
   const lines = [
-    `नमस्ते ${entry.tailorName} जी (Aslam Sons & Kaj Button Shop की तरफ़ से याद दिलाना):`,
-    `मूल उधार: ${formatINR(calc.principal)}`,
+    `नमस्ते ${entry.tailorName} जी (Aslam Sons & Kaj Button Shop, हारून मार्केट मलाई की तरफ़ से याद दिलाना):`,
+    entry.note ? `काम / विवरण: ${entry.note}` : null,
+    `कुल उधार: ${formatINR(calc.principal)}`,
     calc.penalty > 0 ? `देरी का जुर्माना (${calc.overdueDays} दिन): ${formatINR(calc.penalty)}` : null,
-    calc.totalPaid > 0 ? `जमा हुई रक़म: ${formatINR(calc.totalPaid)}` : null,
-    `*कुल बाक़ी रक़म: ${formatINR(calc.balance)}*`,
+    calc.totalPaid > 0 ? `जमा राशि: ${formatINR(calc.totalPaid)}` : null,
+    `*कुल बकाया राशि: ${formatINR(calc.balance)}*`,
     `लौटाने की तारीख़: ${formatHindiDate(entry.dueDateISO)}`,
+    `संपर्क / WhatsApp: 9671513062`,
     `कृपया जल्द भुगतान कर दें। धन्यवाद!`,
   ]
     .filter(Boolean)

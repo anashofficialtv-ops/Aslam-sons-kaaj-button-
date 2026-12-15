@@ -116,7 +116,7 @@ export function PaymentModal({
                       src={u.qr}
                       alt={`${u.label} QR कोड`}
                       referrerPolicy="no-referrer"
-                      className="w-44 h-44 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-2"
+                      className="w-48 h-48 object-contain rounded-xl border border-slate-300 dark:border-slate-700 bg-black/95 shadow-sm"
                     />
                   </div>
                 )}
@@ -146,9 +146,9 @@ export function PaymentModal({
             <button
               type="button"
               onClick={onConfirmPaid}
-              className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-base font-bold flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition"
+              className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-base font-bold flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
             >
-              <Check className="w-5 h-5" />
+              <Check className="w-5 h-5 pointer-events-none" />
               <span>पैसे दे दिए, पक्का करें</span>
             </button>
             <button

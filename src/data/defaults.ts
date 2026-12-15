@@ -1,4 +1,4 @@
-import { Product, ShopSettings } from '../types';
+import { CustomerReview, Product, ShopSettings } from '../types';
 
 export const HERO_SHOP_IMAGE = '/src/assets/images/hero_kaj_button_shop_1797248195707.jpg';
 export const IMG_BELT_ROLL = '/src/assets/images/product_belt_roll_1797248195715.jpg';
@@ -7,12 +7,14 @@ export const IMG_BUTTONS_HOOKS = '/src/assets/images/product_buttons_hooks_17972
 export const IMG_FRONT_PATTI = '/src/assets/images/product_front_patti_1797248195249.jpg';
 
 export const SHOP_GOOGLE_MAPS_URL =
-  'https://www.google.com/maps/search/?api=1&query=Aslam+and+Sons+Kaaj+Button+Harun+Market+Hodal+Road+Malai';
-export const DEFAULT_SHOP_ADDRESS = 'हारून मार्केट, होडल रोड, गांव मलाई';
+  'https://www.google.com/maps/dir/?api=1&destination=Aslam+and+Sons+Kaaj+Button+Harun+Market+Hodal+Road+Adda+Wali+Masjid+Malai';
+export const DEFAULT_SHOP_ADDRESS =
+  'हारून मार्केट, गांव मलाई, होडल रोड, अड्डा वाली मस्जिद के सामने';
+export const DEFAULT_PHONEPE_QR = '/assets/aistudio/Screenshot_2026_1215_071147_1370061f.jpg';
 
 export const DEFAULT_SETTINGS: ShopSettings = {
   whatsappNumber: '919671513062',
-  phoneDisplay: '+91 96715 13062',
+  phoneDisplay: '9671513062',
   hourlyRate: 100,
   openTime: '08:00',
   closeTime: '20:00',
@@ -21,11 +23,11 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   graceDays: 0,
   normalDeliveryDays: 3,
   emergencyDeliveryCharge: 20,
-  upiId1: 'aslamsons@upi',
-  upiLabel1: 'Aslam Sons (प्राइमरी UPI)',
-  upiId2: '9671513062@ybl',
+  upiId1: '9671513062@ybl',
+  upiLabel1: 'Aslam Sons (PhonePe / Primary QR)',
+  upiId2: 'aslamsons@upi',
   upiLabel2: 'Aslam Sons (वैकल्पिक UPI)',
-  qrImage1: '',
+  qrImage1: DEFAULT_PHONEPE_QR,
   qrImage2: '',
   shopPhoto: HERO_SHOP_IMAGE,
   aboutText:
@@ -224,5 +226,40 @@ export const INITIAL_PRODUCTS: Product[] = [
       { id: 'v-nali-1', label: 'साधारण नली', price: 0, unit: 'दर्जन', stockText: 'स्टॉक उपलब्ध', quality: 'मध्यम', inStock: true },
       { id: 'v-nali-2', label: 'बढ़िया नली', price: 0, unit: 'दर्जन', stockText: 'स्टॉक उपलब्ध', quality: 'बढ़िया', inStock: true },
     ],
+  },
+];
+
+export const INITIAL_REVIEWS: CustomerReview[] = [
+  {
+    id: 'rev-1',
+    name: 'सलीम टेलर (मलाई)',
+    rating: 5,
+    comment: 'काज-बटन की फिनिशिंग बहुत ही साफ़-सुथरी है और बुकिंग करने पर काम तुरंत समय पर मिल जाता है।',
+    dateISO: '2026-12-01',
+    createdAt: '2026-12-01T10:00:00.000Z',
+  },
+  {
+    id: 'rev-2',
+    name: 'इमरान मास्टर (होडल रोड)',
+    rating: 5,
+    comment: 'बेल्ट रोल, धागा कोन और पेस्टिंग सब एक ही दुकान पर सही रेट में मिल जाता है। व्यवहार बहुत बढ़िया है।',
+    dateISO: '2026-12-05',
+    createdAt: '2026-12-05T11:30:00.000Z',
+  },
+  {
+    id: 'rev-3',
+    name: 'शाहिद अंसारी',
+    rating: 5,
+    comment: 'इमरजेंसी डिलीवरी से उसी दिन सामान दुकान पर पहुँच गया। सिलाई भाइयों के लिए सबसे भरोसेमंद जगह।',
+    dateISO: '2026-12-09',
+    createdAt: '2026-12-09T14:15:00.000Z',
+  },
+  {
+    id: 'rev-4',
+    name: 'राशिद खान (न्यू स्टार टेलर्स)',
+    rating: 4,
+    comment: 'कुर्ता और शर्ट के काज बहुत मज़बूत बनते हैं। ऑनलाइन बुकिंग सुविधा से समय की बहुत बचत होती है।',
+    dateISO: '2026-12-12',
+    createdAt: '2026-12-12T16:40:00.000Z',
   },
 ];

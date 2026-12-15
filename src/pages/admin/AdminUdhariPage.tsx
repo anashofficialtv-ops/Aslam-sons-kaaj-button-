@@ -12,6 +12,7 @@ import {
 } from '../../utils/helpers';
 import { AdminSubNav } from './AdminSubNav';
 import { SmartNumberInput } from '../../components/SmartNumberInput';
+import { SpeakButton } from '../../components/SpeakButton';
 
 interface AdminUdhariPageProps {
   store: ShopStore;
@@ -26,6 +27,7 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
   const [tailorName, setTailorName] = useState('');
   const [phone, setPhone] = useState('');
   const [principal, setPrincipal] = useState<number>(0);
+  const [initialPaid, setInitialPaid] = useState<number>(0);
   const [dueDateISO, setDueDateISO] = useState(() => getTodayISO());
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState('');
@@ -85,12 +87,14 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
       principal: amt,
       dueDateISO,
       note,
+      initialPaid: Math.max(0, Number(initialPaid) || 0),
     });
     setTailorName('');
     setPhone('');
     setPrincipal(0);
+    setInitialPaid(0);
     setNote('');
-    showToast('नई उधारी दर्ज हो गई!');
+    showToast('खाता बुक में नई एंट्री दर्ज हो गई!');
   };
 
   const handleDeposit = (id: string) => {
@@ -107,15 +111,24 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B1F3A] dark:text-white">उधारी का हिसाब</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            तारीख़ निकलने के {settings.graceDays > 0 ? `${settings.graceDays} दिन छूट के बाद ` : 'बाद '}
-            हर दिन {formatINR(settings.penaltyPerDay)} जुर्माना · देर वाले सबसे ऊपर
-          </p>
+        <div className="flex items-start gap-2">
+          <div>
+            <h1 className="text-2xl font-bold text-[#0B1F3A] dark:text-white brown:text-[#2C1810]">
+              उधार खाता बुक (Khata Book)
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              केवल दुकानदार के लिए गुप्त बही-खाता · तारीख़ निकलने के{' '}
+              {settings.graceDays > 0 ? `${settings.graceDays} दिन छूट के बाद ` : 'बाद '}
+              हर दिन {formatINR(settings.penaltyPerDay)} जुर्माना
+            </p>
+          </div>
+          <SpeakButton
+            id="admin-khata-voice"
+            text={`यह आपकी गुप्त उधार खाता बुक है। अभी कुल ${totalOutstanding} रुपये बकाया हैं। यहाँ आप ग्राहक का नाम, फोन नंबर, काम का विवरण, बकाया और जमा राशि दर्ज कर सकते हैं तथा सीधे व्हाट्सऐप रिमाइंडर भेज सकते हैं।`}
+          />
         </div>
         <div className="text-left sm:text-right">
-          <p className="text-xs text-slate-500 dark:text-slate-400">कुल उधार बाक़ी</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">कुल बकाया राशि</p>
           <p className="text-2xl font-bold text-amber-700 dark:text-[#E8C25B] tabular-nums">
             {formatINR(totalOutstanding)}
           </p>
@@ -132,28 +145,28 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
         }}
       />
 
-      {/* Add New Udhari Form */}
+      {/* Add New Khata Book Entry Form */}
       <form
         onSubmit={handleAdd}
         className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4"
       >
-        <h2 className="text-base font-bold">नई उधारी जोड़ें</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <h2 className="text-base font-bold">खाता बुक में नई एंट्री जोड़ें</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              टेलर का नाम *
+              ग्राहक / टेलर का नाम *
             </label>
             <input
               type="text"
               value={tailorName}
               onChange={(e) => setTailorName(e.target.value)}
               placeholder="जैसे: सलीम टेलर"
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              मोबाइल (10 अंक) *
+              मोबाइल नंबर (10 अंक) *
             </label>
             <input
               type="tel"
@@ -162,12 +175,24 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="98XXXXXXXX"
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              रक़म (₹) *
+              काम / विवरण
+            </label>
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="बेल्ट रोल, धागा कोन, 20 काज..."
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              कुल बकाया / उधार (₹) *
             </label>
             <SmartNumberInput
               value={principal}
@@ -175,7 +200,21 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
               min={0}
               emptyFallback={0}
               placeholder="0"
-              ariaLabel="उधार रक़म"
+              ariaLabel="कुल बकाया राशि"
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              अभी जमा राशि (₹, वैकल्पिक)
+            </label>
+            <SmartNumberInput
+              value={initialPaid}
+              onChange={(next) => setInitialPaid(next)}
+              min={0}
+              emptyFallback={0}
+              placeholder="0"
+              ariaLabel="अभी जमा राशि"
               className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
             />
           </div>
@@ -187,19 +226,7 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
               type="date"
               value={dueDateISO}
               onChange={(e) => setDueDateISO(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              नोट (वैकल्पिक)
-            </label>
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="बेल्ट, कोन, काज..."
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
             />
           </div>
         </div>
@@ -210,10 +237,10 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
 
         <button
           type="submit"
-          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] text-white dark:text-[#061326] text-sm font-bold inline-flex items-center gap-2 transition"
+          className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
-          <span>उधारी दर्ज करें</span>
+          <Plus className="w-4 h-4 pointer-events-none" />
+          <span>खाता बुक में दर्ज करें</span>
         </button>
       </form>
 

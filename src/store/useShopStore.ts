@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_SETTINGS, INITIAL_PRODUCTS } from '../data/defaults';
+import {
+  DEFAULT_PHONEPE_QR,
+  DEFAULT_SETTINGS,
+  INITIAL_PRODUCTS,
+  INITIAL_REVIEWS,
+} from '../data/defaults';
 import { TRANSLATIONS } from '../data/translations';
 import {
   Booking,
   CartItem,
+  CustomerReview,
   LanguageCode,
   Order,
   PaymentMethod,
@@ -13,7 +19,7 @@ import {
   UdhariEntry,
   WorkStatus,
 } from '../types';
-import { getSlotsForRange, getTodayISO } from '../utils/helpers';
+import { cleanPhone10, getSlotsForRange, getTodayISO } from '../utils/helpers';
 
 const STORAGE_KEYS = {
   products: 'aslamsons_products_v1',
@@ -21,27 +27,33 @@ const STORAGE_KEYS = {
   bookings: 'aslamsons_bookings_v1',
   orders: 'aslamsons_orders_v1',
   udhari: 'aslamsons_udhari_v1',
+  reviews: 'aslamsons_reviews_v1',
   cart: 'aslamsons_cart_v1',
   dark: 'aslamsons_dark_v1',
   themeMode: 'aslamsons_theme_mode_v1',
   language: 'aslamsons_language_v1',
   adminAuth: 'aslamsons_admin_session_v1',
-  adminCreds: 'aslamsons_admin_creds_v1',
+  adminCreds: 'aslamsons_admin_creds_v2',
   adminPin: 'aslamsons_admin_pin_v1',
 };
 
 export interface AdminCredentials {
   email: string;
+  phone: string;
   password: string;
 }
 
 const DEFAULT_ADMIN_CREDS: AdminCredentials = {
-  email: 'admin@aslamsons.in',
-  password: 'aslam1234',
+  email: 'anashofficialtv@gmail.com',
+  phone: '9671513062',
+  password: '6262',
 };
 
-const DEFAULT_ADMIN_PIN = '7860';
-const OLD_PLACEHOLDER_ADDRESS = 'मुख्य बाज़ार, टेलर मार्केट के पास (पता सेटिंग से बदलें)';
+const DEFAULT_ADMIN_PIN = '6262';
+const LEGACY_ADDRESSES = [
+  'मुख्य बाज़ार, टेलर मार्केट के पास (पता सेटिंग से बदलें)',
+  'हारून मार्केट, होडल रोड, गांव मलाई',
+];
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -72,13 +84,23 @@ export function useShopStore() {
   const [settings, setSettings] = useState<ShopSettings>(() => {
     const saved = readStorage<Partial<ShopSettings>>(STORAGE_KEYS.settings, {});
     const resolvedAddress =
-      !saved.address || saved.address.trim() === OLD_PLACEHOLDER_ADDRESS
+      !saved.address || LEGACY_ADDRESSES.includes(saved.address.trim())
         ? DEFAULT_SETTINGS.address
         : saved.address;
+    const resolvedQr1 =
+      saved.qrImage1 && saved.qrImage1.trim().length > 0 ? saved.qrImage1 : DEFAULT_PHONEPE_QR;
+    const resolvedPhoneDisplay =
+      !saved.phoneDisplay || saved.phoneDisplay === '+91 96715 13062'
+        ? '9671513062'
+        : saved.phoneDisplay;
+
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
       address: resolvedAddress,
+      qrImage1: resolvedQr1,
+      phoneDisplay: resolvedPhoneDisplay,
+      whatsappNumber: saved.whatsappNumber || '919671513062',
       typography: {
         ...DEFAULT_SETTINGS.typography,
         ...(saved.typography || {}),
@@ -110,6 +132,9 @@ export function useShopStore() {
   const [udhari, setUdhari] = useState<UdhariEntry[]>(() =>
     readStorage<UdhariEntry[]>(STORAGE_KEYS.udhari, [])
   );
+  const [reviews, setReviews] = useState<CustomerReview[]>(() =>
+    readStorage<CustomerReview[]>(STORAGE_KEYS.reviews, INITIAL_REVIEWS)
+  );
   const [cart, setCart] = useState<CartItem[]>(() =>
     readStorage<CartItem[]>(STORAGE_KEYS.cart, [])
   );
@@ -129,9 +154,14 @@ export function useShopStore() {
     readStorage<boolean>(STORAGE_KEYS.adminAuth, false)
   );
   const [isPreviewingAsCustomer, setIsPreviewingAsCustomer] = useState<boolean>(false);
-  const [adminCreds, setAdminCreds] = useState<AdminCredentials>(() =>
-    readStorage<AdminCredentials>(STORAGE_KEYS.adminCreds, DEFAULT_ADMIN_CREDS)
-  );
+  const [adminCreds, setAdminCreds] = useState<AdminCredentials>(() => {
+    const saved = readStorage<Partial<AdminCredentials>>(STORAGE_KEYS.adminCreds, {});
+    return {
+      email: saved.email?.trim() || DEFAULT_ADMIN_CREDS.email,
+      phone: saved.phone?.trim() || DEFAULT_ADMIN_CREDS.phone,
+      password: saved.password || DEFAULT_ADMIN_CREDS.password,
+    };
+  });
   const [adminPin, setAdminPin] = useState<string>(() => {
     const savedPin = readStorage<string>(STORAGE_KEYS.adminPin, DEFAULT_ADMIN_PIN);
     return /^\d{4}$/.test(savedPin) ? savedPin : DEFAULT_ADMIN_PIN;
@@ -162,6 +192,7 @@ export function useShopStore() {
   useEffect(() => writeStorage(STORAGE_KEYS.bookings, bookings), [bookings]);
   useEffect(() => writeStorage(STORAGE_KEYS.orders, orders), [orders]);
   useEffect(() => writeStorage(STORAGE_KEYS.udhari, udhari), [udhari]);
+  useEffect(() => writeStorage(STORAGE_KEYS.reviews, reviews), [reviews]);
   useEffect(() => writeStorage(STORAGE_KEYS.cart, cart), [cart]);
   useEffect(() => writeStorage(STORAGE_KEYS.adminAuth, isAdminLoggedIn), [isAdminLoggedIn]);
   useEffect(() => writeStorage(STORAGE_KEYS.adminCreds, adminCreds), [adminCreds]);
@@ -371,9 +402,18 @@ export function useShopStore() {
     );
   }, []);
 
-  // Admin: Udhari management
+  // Admin: Udhari / Khata Book management
   const addUdhari = useCallback(
-    (entry: { tailorName: string; phone: string; principal: number; dueDateISO: string; note?: string }) => {
+    (entry: {
+      tailorName: string;
+      phone: string;
+      principal: number;
+      dueDateISO: string;
+      note?: string;
+      initialPaid?: number;
+    }) => {
+      const initialPaidAmt = Math.max(0, Math.round(entry.initialPaid || 0));
+      const nowISO = new Date().toISOString();
       const next: UdhariEntry = {
         id: makeId('udh'),
         tailorName: entry.tailorName.trim(),
@@ -381,8 +421,18 @@ export function useShopStore() {
         principal: Math.max(0, Math.round(entry.principal)),
         dueDateISO: entry.dueDateISO,
         note: entry.note?.trim() || '',
-        payments: [],
-        createdAt: new Date().toISOString(),
+        payments:
+          initialPaidAmt > 0
+            ? [
+                {
+                  id: makeId('pay'),
+                  amount: initialPaidAmt,
+                  dateISO: getTodayISO(),
+                  createdAt: nowISO,
+                },
+              ]
+            : [],
+        createdAt: nowISO,
       };
       setUdhari((prev) => [next, ...prev]);
     },
@@ -437,12 +487,34 @@ export function useShopStore() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Admin Auth with 4-digit PIN (default 7860) + Security Question Reset
+  // Customer Reviews
+  const addReview = useCallback((payload: { name: string; rating: number; comment: string }) => {
+    const next: CustomerReview = {
+      id: makeId('rev'),
+      name: payload.name.trim(),
+      rating: Math.min(5, Math.max(1, Math.round(payload.rating))),
+      comment: payload.comment.trim(),
+      dateISO: getTodayISO(),
+      createdAt: new Date().toISOString(),
+    };
+    setReviews((prev) => [next, ...prev]);
+  }, []);
+
+  const deleteReview = useCallback((id: string) => {
+    setReviews((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  // Admin Auth: Email OR Mobile Number + Password (default anashofficialtv@gmail.com / 9671513062 / 6262)
   const loginAdmin = useCallback(
-    (email: string, password: string): boolean => {
-      const ok =
-        email.trim().toLowerCase() === adminCreds.email.trim().toLowerCase() &&
-        password === adminCreds.password;
+    (identifier: string, password: string): boolean => {
+      const cleanId = identifier.trim().toLowerCase();
+      const inputPhone10 = cleanPhone10(identifier);
+      const storedPhone10 = cleanPhone10(adminCreds.phone);
+      const emailMatch = cleanId === adminCreds.email.trim().toLowerCase();
+      const phoneMatch = inputPhone10.length === 10 && inputPhone10 === storedPhone10;
+      const passwordMatch = password === adminCreds.password;
+
+      const ok = (emailMatch || phoneMatch) && passwordMatch;
       if (ok) setIsAdminLoggedIn(true);
       return ok;
     },
@@ -452,11 +524,11 @@ export function useShopStore() {
   const loginAdminWithPin = useCallback(
     (pinInput: string): boolean => {
       const cleaned = pinInput.trim();
-      const ok = cleaned === adminPin;
+      const ok = cleaned === adminCreds.password || cleaned === adminPin;
       if (ok) setIsAdminLoggedIn(true);
       return ok;
     },
-    [adminPin]
+    [adminCreds.password, adminPin]
   );
 
   const verifySecurityAnswer = useCallback((answer: string): boolean => {
@@ -468,12 +540,15 @@ export function useShopStore() {
       'हारून मार्केट',
       'हारुन',
       'होडल रोड',
+      'अड्डा वाली मस्जिद',
+      'मस्जिद',
       'malai',
       'harun',
       'haroon',
       'harun market',
       'haroon market',
       'hodal road',
+      'adda wali masjid',
     ];
     return validKeywords.some((kw) => normalized.includes(kw));
   }, []);
@@ -483,6 +558,14 @@ export function useShopStore() {
     if (!/^\d{4}$/.test(cleaned)) return false;
     setAdminPin(cleaned);
     writeStorage(STORAGE_KEYS.adminPin, cleaned);
+    setAdminCreds((prev) => ({ ...prev, password: cleaned }));
+    return true;
+  }, []);
+
+  const resetAdminPassword = useCallback((newPassword: string): boolean => {
+    const cleaned = newPassword.trim();
+    if (cleaned.length < 4) return false;
+    setAdminCreds((prev) => ({ ...prev, password: cleaned }));
     return true;
   }, []);
 
@@ -491,8 +574,14 @@ export function useShopStore() {
     setIsPreviewingAsCustomer(false);
   }, []);
 
-  const updateAdminCredentials = useCallback((email: string, password: string) => {
-    setAdminCreds({ email: email.trim(), password });
+  const updateAdminCredentials = useCallback((email: string, phone: string, password: string) => {
+    const next: AdminCredentials = {
+      email: email.trim(),
+      phone: cleanPhone10(phone) || phone.trim(),
+      password: password.trim(),
+    };
+    setAdminCreds(next);
+    writeStorage(STORAGE_KEYS.adminCreds, next);
   }, []);
 
   return {
@@ -501,6 +590,7 @@ export function useShopStore() {
     bookings,
     orders,
     udhari,
+    reviews,
     cart,
     cartCount,
     cartTotal,
@@ -529,6 +619,8 @@ export function useShopStore() {
     addUdhari,
     recordUdhariPayment,
     deleteUdhari,
+    addReview,
+    deleteReview,
     saveProduct,
     deleteProduct,
     updateSettings,
@@ -536,6 +628,7 @@ export function useShopStore() {
     loginAdminWithPin,
     verifySecurityAnswer,
     updateAdminPin,
+    resetAdminPassword,
     logoutAdmin,
     updateAdminCredentials,
   };

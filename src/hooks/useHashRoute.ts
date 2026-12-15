@@ -14,6 +14,7 @@ const VALID_ROUTES: AppRoute[] = [
   '/admin/orders',
   '/admin/udhari',
   '/admin/stock',
+  '/admin/reviews',
   '/admin/settings',
 ];
 

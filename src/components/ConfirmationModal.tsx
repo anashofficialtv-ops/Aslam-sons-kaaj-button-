@@ -57,10 +57,10 @@ export function ConfirmationModal({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#1E8E4A] hover:bg-[#17783D] text-white text-base font-bold flex items-center justify-center gap-2 shadow-md transition"
+            className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#1E8E4A] hover:bg-[#17783D] text-white text-sm sm:text-base font-bold flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
           >
-            <MessageCircle className="w-5 h-5" />
-            <span>दुकानदार को WhatsApp भेजें</span>
+            <MessageCircle className="w-5 h-5 shrink-0 pointer-events-none" />
+            <span>सीधे WhatsApp (9671513062) पर पर्ची भेजें</span>
           </a>
           <button
             type="button"

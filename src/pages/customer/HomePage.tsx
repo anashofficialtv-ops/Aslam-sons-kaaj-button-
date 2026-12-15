@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Package,
   CalendarClock,
@@ -8,20 +8,59 @@ import {
   ArrowRight,
   Truck,
   Zap,
+  Star,
+  Send,
 } from 'lucide-react';
 import { AppRoute } from '../../types';
 import { ShopStore } from '../../store/useShopStore';
 import { SpeakButton } from '../../components/SpeakButton';
-import { formatINR, parseRateList } from '../../utils/helpers';
+import { formatHindiDate, formatINR, parseRateList } from '../../utils/helpers';
 import { getTextStyleProps } from '../../utils/typography';
 
 interface HomePageProps {
   store: ShopStore;
   navigate: (route: AppRoute) => void;
+  showToast?: (msg: string) => void;
 }
 
-export function HomePage({ store, navigate }: HomePageProps) {
-  const { settings, cartCount, t } = store;
+export function HomePage({ store, navigate, showToast }: HomePageProps) {
+  const { settings, cartCount, reviews, addReview, t } = store;
+
+  const [reviewName, setReviewName] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSavedMsg, setReviewSavedMsg] = useState('');
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return '5.0';
+    const total = reviews.reduce((sum, r) => sum + r.rating, 0);
+    return (total / reviews.length).toFixed(1);
+  }, [reviews]);
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewName.trim()) {
+      setReviewError('कृपया अपना नाम लिखें।');
+      return;
+    }
+    if (!reviewComment.trim()) {
+      setReviewError('कृपया अपना अनुभव या रिव्यू लिखें।');
+      return;
+    }
+    setReviewError('');
+    addReview({
+      name: reviewName,
+      rating: reviewRating,
+      comment: reviewComment,
+    });
+    setReviewName('');
+    setReviewRating(5);
+    setReviewComment('');
+    setReviewSavedMsg('आपका कीमती रिव्यू जोड़ दिया गया है! बहुत-बहुत शुक्रिया।');
+    showToast?.('आपका रिव्यू जोड़ दिया गया है!');
+    window.setTimeout(() => setReviewSavedMsg(''), 4000);
+  };
   const rateItems = parseRateList(settings.rateListText);
   const rateNotes = settings.rateMessages
     .split('\n')
@@ -300,6 +339,164 @@ export function HomePage({ store, navigate }: HomePageProps) {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Customer Reviews Section */}
+      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2
+              className={`text-lg sm:text-xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
+              style={headingStyle}
+            >
+              ग्राहकों के रिव्यू और रेटिंग (Customer Reviews)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              हमारे टेलर भाइयों और ग्राहकों का अनुभव — आप भी अपना रिव्यू नीचे लिख सकते हैं
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="px-3.5 py-2 rounded-xl bg-[#FAF6EC] dark:bg-[#081426] border border-[#C99A2E]/40 flex items-center gap-1.5">
+              <Star className="w-4 h-4 fill-[#C99A2E] text-[#C99A2E]" />
+              <span className="text-sm font-bold tabular-nums text-[#0B1F3A] dark:text-white">
+                {avgRating}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                ({reviews.length})
+              </span>
+            </div>
+            <SpeakButton
+              id="home-reviews-voice"
+              text={`हमारे ग्राहकों के कुल ${reviews.length} रिव्यू हैं और औसत रेटिंग ${avgRating} स्टार है। आप भी नीचे अपना नाम, एक से पांच स्टार और अपना अनुभव लिखकर रिव्यू जोड़ सकते हैं।`}
+            />
+          </div>
+        </div>
+
+        {/* Review Submission Form */}
+        <form
+          onSubmit={handleSubmitReview}
+          className="rounded-2xl bg-[#FAF8F2] dark:bg-[#081426] brown:bg-[#F5E9D8] border border-slate-200 dark:border-slate-800 brown:border-[#D9C3A9] p-4 sm:p-5 space-y-4"
+        >
+          <p className="text-sm font-bold text-[#0B1F3A] dark:text-white brown:text-[#2C1810]">
+            अपना रिव्यू दें
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                आपका नाम *
+              </label>
+              <input
+                type="text"
+                value={reviewName}
+                onChange={(e) => setReviewName(e.target.value)}
+                placeholder="जैसे: शाहिद टेलर"
+                className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-700 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                स्टार रेटिंग चुनें (1 से 5) *
+              </label>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const active = star <= reviewRating;
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      aria-label={`${star} स्टार`}
+                      className={`min-h-[48px] min-w-[48px] rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                        active
+                          ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] border-[#C99A2E]'
+                          : 'bg-white dark:bg-[#0D1D34] border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <Star
+                        className={`w-5 h-5 pointer-events-none ${
+                          active
+                            ? 'fill-[#E8C25B] text-[#E8C25B] dark:fill-[#061326] dark:text-[#061326]'
+                            : 'text-slate-400'
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+                <span className="text-xs font-bold text-[#9A6F10] dark:text-[#E8C25B] ml-1 tabular-nums">
+                  {reviewRating}/5
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              आपका अनुभव / कमेंट *
+            </label>
+            <textarea
+              rows={2}
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="दुकान के सामान, काज-बटन की सफ़ाई या डिलीवरी के बारे में लिखें..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-700 text-sm"
+            />
+          </div>
+
+          {reviewError && (
+            <p className="text-xs font-semibold text-red-600 dark:text-red-400">{reviewError}</p>
+          )}
+          {reviewSavedMsg && (
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              {reviewSavedMsg}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold inline-flex items-center gap-2 transition cursor-pointer"
+          >
+            <Send className="w-4 h-4 pointer-events-none" />
+            <span>रिव्यू सबमिट करें</span>
+          </button>
+        </form>
+
+        {/* Reviews Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {reviews.map((rev) => (
+            <article
+              key={rev.id}
+              className="rounded-xl bg-slate-50 dark:bg-[#081426] brown:bg-[#FAF0E1] border border-slate-200 dark:border-slate-800 brown:border-[#DFC9AE] p-4 space-y-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0B1F3A] dark:text-white brown:text-[#2C1810]">
+                    {rev.name}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {formatHindiDate(rev.dateISO)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      className={`w-3.5 h-3.5 ${
+                        star <= rev.rating
+                          ? 'fill-[#C99A2E] text-[#C99A2E]'
+                          : 'text-slate-300 dark:text-slate-700'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                “{rev.comment}”
+              </p>
+            </article>
+          ))}
+        </div>
       </section>
     </div>
   );

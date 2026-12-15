@@ -106,13 +106,13 @@ export function PaymentPage({ store, showToast }: PaymentPageProps) {
               </div>
 
               {/* QR Code Area */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A172B] p-4 flex flex-col items-center justify-center min-h-[210px]">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0A172B] p-4 flex flex-col items-center justify-center min-h-[240px]">
                 {card.qrImage ? (
                   <img
                     src={card.qrImage}
                     alt={`${card.title} QR`}
                     referrerPolicy="no-referrer"
-                    className="w-48 h-48 object-contain rounded-lg bg-white p-1"
+                    className="w-56 h-56 object-contain rounded-xl bg-black/95 border border-slate-300 dark:border-slate-700 shadow-sm"
                   />
                 ) : (
                   <div className="text-center space-y-2 py-4">

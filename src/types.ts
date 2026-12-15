@@ -145,6 +145,15 @@ export interface ShopSettings {
   typography: TypographySettings;
 }
 
+export interface CustomerReview {
+  id: string;
+  name: string;
+  rating: number; // 1 to 5
+  comment: string;
+  dateISO: string;
+  createdAt: string;
+}
+
 export type AppRoute =
   | '/'
   | '/products'
@@ -158,4 +167,5 @@ export type AppRoute =
   | '/admin/orders'
   | '/admin/udhari'
   | '/admin/stock'
+  | '/admin/reviews'
   | '/admin/settings';

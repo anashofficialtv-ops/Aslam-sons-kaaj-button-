@@ -18,6 +18,7 @@ import { AdminTodayPage } from './pages/admin/AdminTodayPage';
 import { AdminBookingsPage } from './pages/admin/AdminBookingsPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminUdhariPage } from './pages/admin/AdminUdhariPage';
+import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
 import { AdminStockPage } from './pages/admin/AdminStockPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
@@ -46,7 +47,7 @@ export default function App() {
 
     switch (route) {
       case '/':
-        return <HomePage store={store} navigate={navigate} />;
+        return <HomePage store={store} navigate={navigate} showToast={showToast} />;
       case '/products':
         return <ProductsPage store={store} navigate={navigate} />;
       case '/order':
@@ -92,6 +93,15 @@ export default function App() {
             showToast={showToast}
           />
         );
+      case '/admin/reviews':
+        return (
+          <AdminReviewsPage
+            store={store}
+            route={route}
+            navigate={navigate}
+            showToast={showToast}
+          />
+        );
       case '/admin/stock':
         return (
           <AdminStockPage
@@ -111,7 +121,7 @@ export default function App() {
           />
         );
       default:
-        return <HomePage store={store} navigate={navigate} />;
+        return <HomePage store={store} navigate={navigate} showToast={showToast} />;
     }
   };
 

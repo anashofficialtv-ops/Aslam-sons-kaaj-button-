@@ -25,6 +25,8 @@ import {
   Volume2,
   VolumeX,
   ExternalLink,
+  Star,
+  Sparkles,
 } from 'lucide-react';
 import { AppRoute, LanguageCode, ThemeMode } from '../types';
 import { ShopStore } from '../store/useShopStore';
@@ -32,6 +34,7 @@ import { DEFAULT_SHOP_ADDRESS, SHOP_GOOGLE_MAPS_URL } from '../data/defaults';
 import { ButtonLogo } from './ButtonLogo';
 import { CustomerSettingsModal } from './CustomerSettingsModal';
 import { SpeakButton } from './SpeakButton';
+import { VoiceSelectorPanel } from './VoiceSelectorPanel';
 import { normalizeWhatsAppNumber } from '../utils/helpers';
 import { getTextStyleProps } from '../utils/typography';
 import { useVoiceGuide } from '../utils/voiceGuide';
@@ -57,12 +60,13 @@ export function Layout({
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customerSettingsOpen, setCustomerSettingsOpen] = useState(false);
+  const [voicePickerOpen, setVoicePickerOpen] = useState(false);
 
   // Secret 5-tap counter on header shop name / logo
   const tapCountRef = useRef(0);
   const tapResetTimerRef = useRef<number | null>(null);
 
-  const { speakingId, speak, stop } = useVoiceGuide();
+  const { speakingId, speak, stop, selectedPreset } = useVoiceGuide();
   const isFullGuideSpeaking = speakingId === FULL_SHOP_VOICE_GUIDE_ID;
 
   const {
@@ -132,11 +136,12 @@ export function Layout({
       return;
     }
     const fullGuideText =
-      `अस्सलाम वालेकुम और नमस्ते! असलम सन्स काज बटन शॉप, हारून मार्केट, होडल रोड, गांव मलाई में आपका स्वागत है। ` +
-      `इस वेबसाइट से आप सिलाई का सारा सामान जैसे बेल्ट रोल, सामने की पट्टी, हुक, चैन, धागा कोन, पेस्टिंग और बटन देख सकते हैं और ऑनलाइन ऑर्डर कर सकते हैं। ` +
+      `अस्सलाम वालेकुम और नमस्ते! असलम सन्स काज बटन शॉप, ${shopAddress} में आपका स्वागत है। ` +
+      `संपर्क और व्हाट्सऐप नंबर है 9671513062। ` +
+      `इस वेबसाइट से आप सिलाई का सारा सामान जैसे बेल्ट रोल, सामने की पट्टी, हुक, चैन, धागा कोन, पेस्टिंग और बटन देख सकते हैं और सीधे व्हाट्सऐप पर ऑनलाइन ऑर्डर भेज सकते हैं। ` +
       `सामान्य डिलीवरी ${settings.normalDeliveryDays} दिन में बिल्कुल मुफ़्त है, और इमरजेंसी ज़रूरी सामान उसी दिन सिर्फ़ ${settings.emergencyDeliveryCharge} रुपये फ़ास्ट चार्ज में पहुँच जाता है। ` +
       `काज बटन बुकिंग पेज से आप पहले से समय या काज की गिनती के हिसाब से स्लॉट बुक कर सकते हैं, बुकिंग वाले भाई का काम सबसे पहले होता है। ` +
-      `भुगतान पेज पर यू पी आई आईडी और क्यू आर कोड उपलब्ध है, और ऊपर व नीचे गूगल मैप्स बटन से आप सीधे हमारी दुकान का रास्ता देख सकते हैं। ` +
+      `भुगतान पेज पर फ़ोन पे क्यू आर कोड और यू पी आई आईडी उपलब्ध है, और ऊपर व नीचे गूगल मैप्स बटन से आप सीधे हमारी दुकान का रास्ता देख सकते हैं। ` +
       `आवाज़ बंद करने के लिए दोबारा इसी बटन पर दबाएँ।`;
     speak(fullGuideText, FULL_SHOP_VOICE_GUIDE_ID);
   };
@@ -154,7 +159,8 @@ export function Layout({
     { route: '/admin/today', label: 'आज का हिसाब', icon: <BarChart3 className="w-5 h-5 pointer-events-none" /> },
     { route: '/admin/bookings', label: 'बुकिंग सूची', icon: <CalendarClock className="w-5 h-5 pointer-events-none" /> },
     { route: '/admin/orders', label: 'ऑर्डर सूची', icon: <ClipboardList className="w-5 h-5 pointer-events-none" /> },
-    { route: '/admin/udhari', label: 'उधारी का हिसाब', icon: <BookOpen className="w-5 h-5 pointer-events-none" /> },
+    { route: '/admin/udhari', label: 'उधार खाता बुक', icon: <BookOpen className="w-5 h-5 pointer-events-none" /> },
+    { route: '/admin/reviews', label: 'ग्राहक रिव्यू', icon: <Star className="w-5 h-5 pointer-events-none" /> },
     { route: '/admin/stock', label: 'स्टॉक / सामान', icon: <Boxes className="w-5 h-5 pointer-events-none" /> },
     { route: '/admin/settings', label: 'दुकानदार सेटिंग', icon: <Settings className="w-5 h-5 pointer-events-none" /> },
   ];
@@ -336,7 +342,7 @@ export function Layout({
               </a>
               <SpeakButton
                 id="top-maps-location-voice"
-                text="हमारी दुकान का पता है: हारून मार्केट, होडल रोड, गांव मलाई। नीले बटन पर दबाकर आप सीधे गूगल मैप्स में दुकान की सही लोकेशन और रास्ता देख सकते हैं।"
+                text={`हमारी दुकान का पूरा पता है: ${shopAddress}। नीले बटन पर दबाकर आप सीधे गूगल मैप्स में दुकान का रास्ता और स्टार्ट नेविगेशन खोल सकते हैं।`}
               />
             </div>
           </div>
@@ -535,7 +541,7 @@ export function Layout({
               </a>
               <SpeakButton
                 id="footer-maps-location-voice"
-                text="दुकान की लोकेशन देखने के लिए इस बटन पर दबाएँ। हमारी दुकान हारून मार्केट, होडल रोड, गांव मलाई में स्थित है।"
+                text={`दुकान की लोकेशन देखने के लिए इस बटन पर दबाएँ। हमारी दुकान का पता है: ${shopAddress}।`}
               />
             </div>
           </div>
@@ -583,30 +589,43 @@ export function Layout({
         </div>
       </footer>
 
-      {/* Floating Bottom-Right Controls: Voice Guide ("बोलकर मदद") + WhatsApp */}
+      {/* Floating Bottom-Right Controls: Voice Picker + Voice Guide ("बोलकर मदद") + WhatsApp */}
       <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-4 z-30 flex flex-col items-end gap-2.5 pointer-events-none">
-        <button
-          type="button"
-          onClick={handleToggleFullVoiceGuide}
-          aria-label={isFullGuideSpeaking ? 'वॉइस गाइड रोकें' : 'बोलकर मदद सुनें'}
-          className={`pointer-events-auto min-h-[48px] px-3.5 sm:px-4 py-2 rounded-full shadow-lg shadow-black/20 border flex items-center gap-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
-            isFullGuideSpeaking
-              ? 'bg-red-600 hover:bg-red-700 text-white border-red-400'
-              : 'bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] border-[#C99A2E]/60'
-          }`}
-        >
-          {isFullGuideSpeaking ? (
-            <>
-              <VolumeX className="w-5 h-5 shrink-0 pointer-events-none animate-pulse" />
-              <span className="whitespace-nowrap">रोकें (Stop)</span>
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-5 h-5 shrink-0 pointer-events-none text-[#E8C25B] dark:text-[#061326]" />
-              <span className="whitespace-nowrap">बोलकर मदद (सुनें)</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setVoicePickerOpen(true)}
+            aria-label="9 खास हिंदी आवाजें बदलें"
+            title={`वर्तमान आवाज़: ${selectedPreset.name}`}
+            className="min-h-[48px] px-3 py-2 rounded-full bg-white dark:bg-[#0D1D34] brown:bg-[#FFFAF3] hover:border-[#C99A2E] text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] border border-slate-300 dark:border-[#C99A2E]/50 shadow-lg shadow-black/15 flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-[#C99A2E] shrink-0 pointer-events-none" />
+            <span className="whitespace-nowrap">आवाज़ बदलें</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleFullVoiceGuide}
+            aria-label={isFullGuideSpeaking ? 'वॉइस गाइड रोकें' : 'बोलकर मदद सुनें'}
+            className={`min-h-[48px] px-3.5 sm:px-4 py-2 rounded-full shadow-lg shadow-black/20 border flex items-center gap-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
+              isFullGuideSpeaking
+                ? 'bg-red-600 hover:bg-red-700 text-white border-red-400'
+                : 'bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] border-[#C99A2E]/60'
+            }`}
+          >
+            {isFullGuideSpeaking ? (
+              <>
+                <VolumeX className="w-5 h-5 shrink-0 pointer-events-none animate-pulse" />
+                <span className="whitespace-nowrap">रोकें (Stop)</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-5 h-5 shrink-0 pointer-events-none text-[#E8C25B] dark:text-[#061326]" />
+                <span className="whitespace-nowrap">बोलकर मदद (सुनें)</span>
+              </>
+            )}
+          </button>
+        </div>
 
         <a
           href={waHref}
@@ -619,6 +638,44 @@ export function Layout({
           <span className="text-xs sm:text-sm font-semibold whitespace-nowrap">WhatsApp</span>
         </a>
       </div>
+
+      {/* Quick 9-Character Voice Picker Modal */}
+      {voicePickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            onClick={() => setVoicePickerOpen(false)}
+          />
+          <div className="relative z-10 w-full sm:max-w-md max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0D1D34] brown:bg-[#FFFAF3] text-[#0B1F3A] dark:text-[#F1F5F9] brown:text-[#2C1810] shadow-2xl border border-slate-200 dark:border-slate-700 brown:border-[#D9C3A9] overflow-hidden">
+            <div className="bg-[#0B1F3A] dark:bg-[#06101E] brown:bg-[#3B2214] text-white px-5 py-4 flex items-center justify-between border-b border-[#C99A2E]/40 shrink-0">
+              <div>
+                <h3 className="text-base font-bold">वॉइस असिस्टेंट आवाज़ चुनें</h3>
+                <p className="text-xs text-[#E8C25B]">
+                  अभी चुनी हुई: {selectedPreset.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVoicePickerOpen(false)}
+                aria-label="बंद करें"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-5 h-5 pointer-events-none" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-5 space-y-4">
+              <VoiceSelectorPanel compact />
+              <button
+                type="button"
+                onClick={() => setVoicePickerOpen(false)}
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold cursor-pointer"
+              >
+                ठीक है (बंद करें)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {toastMessage && (

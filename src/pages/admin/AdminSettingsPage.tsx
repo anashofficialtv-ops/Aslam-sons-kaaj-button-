@@ -12,6 +12,10 @@ import {
   Italic,
   Eye,
   EyeOff,
+  Mail,
+  Phone,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   AppRoute,
@@ -23,6 +27,7 @@ import {
 import { DEFAULT_SETTINGS } from '../../data/defaults';
 import { ShopStore } from '../../store/useShopStore';
 import {
+  cleanPhone10,
   compressImageFile,
   formatHindiDate,
   formatTimeCompact,
@@ -32,6 +37,7 @@ import {
 import { ShopLivePreview } from '../../components/ShopLivePreview';
 import { SmartNumberInput } from '../../components/SmartNumberInput';
 import { SpeakButton } from '../../components/SpeakButton';
+import { VoiceSelectorPanel } from '../../components/VoiceSelectorPanel';
 import { AdminSubNav } from './AdminSubNav';
 
 interface AdminSettingsPageProps {
@@ -56,8 +62,8 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
   const {
     settings,
     updateSettings,
-    adminPin,
-    updateAdminPin,
+    adminCreds,
+    updateAdminCredentials,
     logoutAdmin,
     setIsPreviewingAsCustomer,
   } = store;
@@ -82,8 +88,10 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
   const [newHoliday, setNewHoliday] = useState('');
   const [slotBlockDate, setSlotBlockDate] = useState(() => getTodayISO());
 
-  const [newPinInput, setNewPinInput] = useState(adminPin);
-  const [showPinInput, setShowPinInput] = useState(false);
+  const [loginEmail, setLoginEmail] = useState(adminCreds.email);
+  const [loginPhone, setLoginPhone] = useState(adminCreds.phone);
+  const [loginPassword, setLoginPassword] = useState(adminCreds.password);
+  const [showPasswordInput, setShowPasswordInput] = useState(false);
 
   const slotsForBlocking = useMemo(
     () => generateTimeSlots(draft.openTime, draft.closeTime),
@@ -188,13 +196,25 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
     navigate('/');
   };
 
-  const handleSavePin = () => {
-    if (!/^\d{4}$/.test(newPinInput)) {
-      showToast('कृपया सही 4 अंकों का नंबर PIN डालें (जैसे 7860)।');
+  const handleSaveCredentials = () => {
+    const cleanEmail = loginEmail.trim();
+    const cleanPhone = cleanPhone10(loginPhone);
+    const cleanPass = loginPassword.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      showToast('कृपया सही ईमेल पता लिखें।');
       return;
     }
-    updateAdminPin(newPinInput);
-    showToast('दुकानदार का 4-अंकों का गुप्त PIN अपडेट हो गया!');
+    if (cleanPhone.length !== 10) {
+      showToast('कृपया सही 10 अंकों का मोबाइल नंबर लिखें।');
+      return;
+    }
+    if (cleanPass.length < 4) {
+      showToast('पासवर्ड कम से कम 4 अक्षरों या अंकों का रखें।');
+      return;
+    }
+    updateAdminCredentials(cleanEmail, cleanPhone, cleanPass);
+    setLoginPhone(cleanPhone);
+    showToast('दुकानदार ईमेल, मोबाइल नंबर और पासवर्ड अपडेट हो गए!');
   };
 
   const currentBlockedForDate = draft.blockedSlots[slotBlockDate] || [];
@@ -688,7 +708,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 <img
                   src={draft.qrImage1}
                   alt="QR 1"
-                  className="w-28 h-28 object-contain rounded-lg bg-white p-1 border"
+                  className="w-28 h-28 object-contain rounded-lg bg-black/95 border border-slate-300 dark:border-slate-700"
                 />
               )}
             </div>
@@ -914,42 +934,96 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
         </div>
       </form>
 
-      {/* 6. Shopkeeper Secret 4-Digit PIN */}
+      {/* 6. Multi-Character Hindi Voice Assistant (9 Special Voices) */}
       <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold">दुकानदार का 4-अंकों का गुप्त PIN बदलें</h2>
+            <h2 className="text-base font-bold">वॉइस असिस्टेंट आवाज़ सेटिंग (9 खास आवाजें)</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              लॉगिन खोलने के लिए ऊपर दुकान के नाम पर लगातार 5 बार टैप करें या लिंक में ?admin=true जोड़ें
+              अपनी पसंद की आवाज़ चुनें और हर आवाज़ के सामने “टेस्ट” दबाकर सुनें — पूरी वेबसाइट के सभी स्पीकर इसी आवाज़ में बोलेंगे
             </p>
           </div>
           <SpeakButton
-            id="admin-settings-pin-voice"
-            text="यहाँ से आप अपना चार अंकों का गुप्त पिन बदल सकते हैं। आंख आइकन पर दबाकर पिन देख या छुपा सकते हैं। पिन बदलने के बाद पिन अपडेट करें बटन दबाएँ।"
+            id="admin-settings-voice-info"
+            text="यहाँ नौ खास हिंदी आवाजें उपलब्ध हैं, जैसे फीमेल, मेल, एनिमे गर्ल, आस्ता, लफी, ज़ोरो, लाइट यागामी, एरेन येगर और डोरेमोन। किसी भी आवाज़ के सामने टेस्ट बटन दबाकर तुरंत सुनें।"
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <VoiceSelectorPanel />
+      </section>
+
+      {/* 7. Shopkeeper Login Credentials (Email, Mobile Number & Password) */}
+      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#C99A2E]" />
+              <span>दुकानदार लॉगिन जानकारी बदलें (Email, मोबाइल व Password)</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              लॉगिन खोलने के लिए ऊपर दुकान के नाम पर लगातार 5 बार टैप करें → NIN 😊 पहेली हल करें → फिर नीचे दिए Email या मोबाइल नंबर और Password से लॉगिन करें
+            </p>
+          </div>
+          <SpeakButton
+            id="admin-settings-creds-voice"
+            text="यहाँ से आप अपना लॉगिन ईमेल, मोबाइल नंबर और पासवर्ड कभी भी बदल सकते हैं। आंख आइकन पर दबाकर पासवर्ड देख या छुपा सकते हैं। बदलाव करने के बाद लॉगिन जानकारी अपडेट करें बटन दबाएँ।"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              नया 4-अंकों का PIN
+              लॉगिन ईमेल (Email)
             </label>
             <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type={showPinInput ? 'text' : 'password'}
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="anashofficialtv@gmail.com"
+                className="w-full min-h-[48px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              लॉगिन मोबाइल नंबर (10 अंक)
+            </label>
+            <div className="relative">
+              <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="tel"
                 inputMode="numeric"
-                maxLength={4}
-                value={newPinInput}
-                onChange={(e) => setNewPinInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
-                placeholder="4 अंकों का PIN"
-                className="w-full min-h-[48px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-base font-bold tracking-[0.25em] font-latin tabular-nums"
+                maxLength={12}
+                value={loginPhone}
+                onChange={(e) => setLoginPhone(e.target.value)}
+                placeholder="9671513062"
+                className="w-full min-h-[48px] pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              लॉगिन पासवर्ड (Password)
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type={showPasswordInput ? 'text' : 'password'}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="कम से कम 4 अक्षर"
+                className="w-full min-h-[48px] pl-9 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-bold font-latin"
               />
               <button
                 type="button"
-                onClick={() => setShowPinInput((prev) => !prev)}
-                aria-label={showPinInput ? 'PIN छुपाएँ' : 'PIN दिखाएँ'}
+                onClick={() => setShowPasswordInput((prev) => !prev)}
+                aria-label={showPasswordInput ? 'पासवर्ड छुपाएँ' : 'पासवर्ड दिखाएँ'}
                 className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
               >
-                {showPinInput ? (
+                {showPasswordInput ? (
                   <EyeOff className="w-4 h-4 pointer-events-none" />
                 ) : (
                   <Eye className="w-4 h-4 pointer-events-none" />
@@ -957,12 +1031,15 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="flex justify-end">
           <button
             type="button"
-            onClick={handleSavePin}
-            className="min-h-[48px] px-4 py-2 rounded-xl border border-[#0B1F3A] dark:border-[#C99A2E] text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] text-sm font-bold hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+            onClick={handleSaveCredentials}
+            className="w-full sm:w-auto min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold cursor-pointer transition"
           >
-            PIN अपडेट करें
+            लॉगिन जानकारी अपडेट करें
           </button>
         </div>
       </section>

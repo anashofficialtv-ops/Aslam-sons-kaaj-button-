@@ -12,7 +12,8 @@ const TABS: { route: AppRoute; label: string }[] = [
   { route: '/admin/today', label: 'आज का हिसाब' },
   { route: '/admin/bookings', label: 'बुकिंग' },
   { route: '/admin/orders', label: 'ऑर्डर' },
-  { route: '/admin/udhari', label: 'उधारी' },
+  { route: '/admin/udhari', label: 'खाता बुक' },
+  { route: '/admin/reviews', label: 'रिव्यू' },
   { route: '/admin/stock', label: 'स्टॉक / सामान' },
   { route: '/admin/settings', label: 'सेटिंग' },
 ];
