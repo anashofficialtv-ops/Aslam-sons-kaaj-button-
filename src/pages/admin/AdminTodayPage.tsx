@@ -8,11 +8,18 @@ interface AdminTodayPageProps {
   store: ShopStore;
   route: AppRoute;
   navigate: (route: AppRoute) => void;
+  showToast: (msg: string) => void;
 }
 
-export function AdminTodayPage({ store, route, navigate }: AdminTodayPageProps) {
-  const { bookings, orders, udhari, settings } = store;
+export function AdminTodayPage({ store, route, navigate, showToast }: AdminTodayPageProps) {
+  const { bookings, orders, udhari, settings, logoutAdmin } = store;
   const todayISO = getTodayISO();
+
+  const handleLogout = () => {
+    logoutAdmin();
+    showToast('दुकानदार लॉगआउट हो गया');
+    navigate('/');
+  };
 
   const stats = useMemo(() => {
     const todayBookings = bookings.filter(
@@ -88,7 +95,7 @@ export function AdminTodayPage({ store, route, navigate }: AdminTodayPageProps) 
         </div>
       </div>
 
-      <AdminSubNav route={route} navigate={navigate} />
+      <AdminSubNav route={route} navigate={navigate} onLogout={handleLogout} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {metricCards.map((card) => (

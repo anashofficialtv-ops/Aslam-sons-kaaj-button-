@@ -11,6 +11,7 @@ import {
   getTodayISO,
 } from '../../utils/helpers';
 import { AdminSubNav } from './AdminSubNav';
+import { SmartNumberInput } from '../../components/SmartNumberInput';
 
 interface AdminUdhariPageProps {
   store: ShopStore;
@@ -24,12 +25,12 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
 
   const [tailorName, setTailorName] = useState('');
   const [phone, setPhone] = useState('');
-  const [principal, setPrincipal] = useState('');
+  const [principal, setPrincipal] = useState<number>(0);
   const [dueDateISO, setDueDateISO] = useState(() => getTodayISO());
   const [note, setNote] = useState('');
   const [formError, setFormError] = useState('');
 
-  const [depositInputs, setDepositInputs] = useState<Record<string, string>>({});
+  const [depositInputs, setDepositInputs] = useState<Record<string, number>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const enrichedSorted = useMemo(() => {
@@ -87,7 +88,7 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
     });
     setTailorName('');
     setPhone('');
-    setPrincipal('');
+    setPrincipal(0);
     setNote('');
     showToast('नई उधारी दर्ज हो गई!');
   };
@@ -99,7 +100,7 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
       return;
     }
     recordUdhariPayment(id, val);
-    setDepositInputs((prev) => ({ ...prev, [id]: '' }));
+    setDepositInputs((prev) => ({ ...prev, [id]: 0 }));
     showToast(`${formatINR(val)} जमा हो गए!`);
   };
 
@@ -121,7 +122,15 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
         </div>
       </div>
 
-      <AdminSubNav route={route} navigate={navigate} />
+      <AdminSubNav
+        route={route}
+        navigate={navigate}
+        onLogout={() => {
+          store.logoutAdmin();
+          showToast('दुकानदार लॉगआउट हो गया');
+          navigate('/');
+        }}
+      />
 
       {/* Add New Udhari Form */}
       <form
@@ -160,13 +169,14 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
               रक़म (₹) *
             </label>
-            <input
-              type="number"
-              min={1}
+            <SmartNumberInput
               value={principal}
-              onChange={(e) => setPrincipal(e.target.value)}
-              placeholder="500"
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+              onChange={(next) => setPrincipal(next)}
+              min={0}
+              emptyFallback={0}
+              placeholder="0"
+              ariaLabel="उधार रक़म"
+              className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
             />
           </div>
           <div>
@@ -304,15 +314,16 @@ export function AdminUdhariPage({ store, route, navigate, showToast }: AdminUdha
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 sm:w-44">
                     <IndianRupee className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="number"
-                      min={1}
-                      value={depositInputs[entry.id] || ''}
-                      onChange={(e) =>
-                        setDepositInputs((prev) => ({ ...prev, [entry.id]: e.target.value }))
+                    <SmartNumberInput
+                      value={depositInputs[entry.id] || 0}
+                      onChange={(next) =>
+                        setDepositInputs((prev) => ({ ...prev, [entry.id]: next }))
                       }
-                      placeholder="इतना मिला..."
-                      className="w-full min-h-[42px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                      min={0}
+                      emptyFallback={0}
+                      placeholder="0"
+                      ariaLabel="जमा रक़म"
+                      className="w-full min-h-[48px] pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
                     />
                   </div>
                   <button

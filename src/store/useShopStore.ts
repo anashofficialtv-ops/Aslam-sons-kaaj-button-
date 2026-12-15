@@ -27,6 +27,7 @@ const STORAGE_KEYS = {
   language: 'aslamsons_language_v1',
   adminAuth: 'aslamsons_admin_session_v1',
   adminCreds: 'aslamsons_admin_creds_v1',
+  adminPin: 'aslamsons_admin_pin_v1',
 };
 
 export interface AdminCredentials {
@@ -38,6 +39,9 @@ const DEFAULT_ADMIN_CREDS: AdminCredentials = {
   email: 'admin@aslamsons.in',
   password: 'aslam1234',
 };
+
+const DEFAULT_ADMIN_PIN = '7860';
+const OLD_PLACEHOLDER_ADDRESS = 'मुख्य बाज़ार, टेलर मार्केट के पास (पता सेटिंग से बदलें)';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -67,9 +71,14 @@ export function useShopStore() {
   );
   const [settings, setSettings] = useState<ShopSettings>(() => {
     const saved = readStorage<Partial<ShopSettings>>(STORAGE_KEYS.settings, {});
+    const resolvedAddress =
+      !saved.address || saved.address.trim() === OLD_PLACEHOLDER_ADDRESS
+        ? DEFAULT_SETTINGS.address
+        : saved.address;
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
+      address: resolvedAddress,
       typography: {
         ...DEFAULT_SETTINGS.typography,
         ...(saved.typography || {}),
@@ -123,6 +132,10 @@ export function useShopStore() {
   const [adminCreds, setAdminCreds] = useState<AdminCredentials>(() =>
     readStorage<AdminCredentials>(STORAGE_KEYS.adminCreds, DEFAULT_ADMIN_CREDS)
   );
+  const [adminPin, setAdminPin] = useState<string>(() => {
+    const savedPin = readStorage<string>(STORAGE_KEYS.adminPin, DEFAULT_ADMIN_PIN);
+    return /^\d{4}$/.test(savedPin) ? savedPin : DEFAULT_ADMIN_PIN;
+  });
 
   // Sync themeMode classes (white / dark / brown) on <html>
   useEffect(() => {
@@ -152,6 +165,7 @@ export function useShopStore() {
   useEffect(() => writeStorage(STORAGE_KEYS.cart, cart), [cart]);
   useEffect(() => writeStorage(STORAGE_KEYS.adminAuth, isAdminLoggedIn), [isAdminLoggedIn]);
   useEffect(() => writeStorage(STORAGE_KEYS.adminCreds, adminCreds), [adminCreds]);
+  useEffect(() => writeStorage(STORAGE_KEYS.adminPin, adminPin), [adminPin]);
 
   const isDarkMode = themeMode === 'dark';
   const toggleDarkMode = useCallback(() => {
@@ -423,7 +437,7 @@ export function useShopStore() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Admin Auth (local fallback since Firebase was declined)
+  // Admin Auth with 4-digit PIN (default 7860) + Security Question Reset
   const loginAdmin = useCallback(
     (email: string, password: string): boolean => {
       const ok =
@@ -434,6 +448,43 @@ export function useShopStore() {
     },
     [adminCreds]
   );
+
+  const loginAdminWithPin = useCallback(
+    (pinInput: string): boolean => {
+      const cleaned = pinInput.trim();
+      const ok = cleaned === adminPin;
+      if (ok) setIsAdminLoggedIn(true);
+      return ok;
+    },
+    [adminPin]
+  );
+
+  const verifySecurityAnswer = useCallback((answer: string): boolean => {
+    const normalized = answer.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!normalized) return false;
+    const validKeywords = [
+      'मलाई',
+      'हारून',
+      'हारून मार्केट',
+      'हारुन',
+      'होडल रोड',
+      'malai',
+      'harun',
+      'haroon',
+      'harun market',
+      'haroon market',
+      'hodal road',
+    ];
+    return validKeywords.some((kw) => normalized.includes(kw));
+  }, []);
+
+  const updateAdminPin = useCallback((newPin: string): boolean => {
+    const cleaned = newPin.trim();
+    if (!/^\d{4}$/.test(cleaned)) return false;
+    setAdminPin(cleaned);
+    writeStorage(STORAGE_KEYS.adminPin, cleaned);
+    return true;
+  }, []);
 
   const logoutAdmin = useCallback(() => {
     setIsAdminLoggedIn(false);
@@ -463,6 +514,7 @@ export function useShopStore() {
     isPreviewingAsCustomer,
     setIsPreviewingAsCustomer,
     adminCreds,
+    adminPin,
     bookedSlotsByDate,
     toggleDarkMode,
     updateCartItem,
@@ -481,6 +533,9 @@ export function useShopStore() {
     deleteProduct,
     updateSettings,
     loginAdmin,
+    loginAdminWithPin,
+    verifySecurityAnswer,
+    updateAdminPin,
     logoutAdmin,
     updateAdminCredentials,
   };

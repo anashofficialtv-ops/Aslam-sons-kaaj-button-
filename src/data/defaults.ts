@@ -6,6 +6,10 @@ export const IMG_THREAD_CONES = '/src/assets/images/product_thread_cones_1797248
 export const IMG_BUTTONS_HOOKS = '/src/assets/images/product_buttons_hooks_1797248199512.jpg';
 export const IMG_FRONT_PATTI = '/src/assets/images/product_front_patti_1797248195249.jpg';
 
+export const SHOP_GOOGLE_MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=Aslam+and+Sons+Kaaj+Button+Harun+Market+Hodal+Road+Malai';
+export const DEFAULT_SHOP_ADDRESS = 'हारून मार्केट, होडल रोड, गांव मलाई';
+
 export const DEFAULT_SETTINGS: ShopSettings = {
   whatsappNumber: '919671513062',
   phoneDisplay: '+91 96715 13062',
@@ -26,7 +30,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   shopPhoto: HERO_SHOP_IMAGE,
   aboutText:
     'असलम सन्स काज बटन शॉप पर सभी दर्जी भाइयों के लिए बढ़िया क्वालिटी का टेलरिंग सामान, मशीन से सटीक काज-बटन का काम और समय पर सेवा उपलब्ध है। हम ईमानदारी, साफ़-सुथरे काम और भरोसेमंद रेट के लिए जाने जाते हैं।',
-  address: 'मुख्य बाज़ार, टेलर मार्केट के पास (पता सेटिंग से बदलें)',
+  address: DEFAULT_SHOP_ADDRESS,
   timingsText: 'सुबह 8:00 बजे से शाम 8:00 बजे तक (प्रतिदिन)',
   rateListText: [
     'कुर्ता काज बटन | ₹10 प्रति कुर्ता',

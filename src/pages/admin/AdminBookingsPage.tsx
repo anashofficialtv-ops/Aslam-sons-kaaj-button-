@@ -53,7 +53,15 @@ export function AdminBookingsPage({ store, route, navigate, showToast }: AdminBo
         </p>
       </div>
 
-      <AdminSubNav route={route} navigate={navigate} />
+      <AdminSubNav
+        route={route}
+        navigate={navigate}
+        onLogout={() => {
+          store.logoutAdmin();
+          showToast('दुकानदार लॉगआउट हो गया');
+          navigate('/');
+        }}
+      />
 
       {/* Filter Bar */}
       <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#0D1D34]">

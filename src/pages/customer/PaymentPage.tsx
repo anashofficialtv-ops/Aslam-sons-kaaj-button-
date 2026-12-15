@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, QrCode, ExternalLink } from 'lucide-react';
 import { ShopStore } from '../../store/useShopStore';
+import { SpeakButton } from '../../components/SpeakButton';
 import { buildUpiLink } from '../../utils/helpers';
 
 interface PaymentPageProps {
@@ -45,16 +46,20 @@ export function PaymentPage({ store, showToast }: PaymentPageProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1
-          className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
-          style={headingStyle}
-        >
-          {t.paymentHeading}
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {t.paymentSub}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1
+            className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
+            style={headingStyle}
+          >
+            {t.paymentHeading}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{t.paymentSub}</p>
+        </div>
+        <SpeakButton
+          id="payment-page-voice"
+          text="यह ऑनलाइन भुगतान पेज है। आप ऊपर दी गई यू पी आई आईडी कॉपी करके या क्यू आर कोड स्कैन करके फ़ोन पे, गूगल पे या पेटीएम से पैसे भेज सकते हैं। भुगतान के बाद स्क्रीनशॉट दुकानदार को व्हाट्सऐप पर भेज दें।"
+        />
       </div>
 
       {/* 2 UPI + QR Cards */}
@@ -83,16 +88,16 @@ export function PaymentPage({ store, showToast }: PaymentPageProps) {
                   <button
                     type="button"
                     onClick={() => handleCopy(card.key, card.upiId)}
-                    className="min-h-[40px] px-3 rounded-lg bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                    className="min-h-[48px] px-3.5 rounded-lg bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     {copiedKey === card.key ? (
                       <>
-                        <Check className="w-4 h-4" />
+                        <Check className="w-4 h-4 pointer-events-none" />
                         <span>{t.copiedBtn}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4" />
+                        <Copy className="w-4 h-4 pointer-events-none" />
                         <span>{t.copyBtn}</span>
                       </>
                     )}
@@ -125,10 +130,10 @@ export function PaymentPage({ store, showToast }: PaymentPageProps) {
             {card.upiId && (
               <a
                 href={buildUpiLink(card.upiId, 100, 'Aslam Sons Kaj Button Shop')}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-semibold flex items-center justify-center gap-2 transition"
+                className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <span>{t.openUpiBtn}</span>
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-4 h-4 pointer-events-none" />
               </a>
             )}
           </section>

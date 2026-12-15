@@ -59,12 +59,12 @@ export default function App() {
         return <AboutPage store={store} />;
       case '/admin-login':
         return store.isAdminLoggedIn ? (
-          <AdminTodayPage store={store} route="/admin/today" navigate={navigate} />
+          <AdminTodayPage store={store} route="/admin/today" navigate={navigate} showToast={showToast} />
         ) : (
           <AdminLoginPage store={store} navigate={navigate} showToast={showToast} />
         );
       case '/admin/today':
-        return <AdminTodayPage store={store} route={route} navigate={navigate} />;
+        return <AdminTodayPage store={store} route={route} navigate={navigate} showToast={showToast} />;
       case '/admin/bookings':
         return (
           <AdminBookingsPage
@@ -116,7 +116,13 @@ export default function App() {
   };
 
   return (
-    <Layout route={route} navigate={navigate} store={store} toastMessage={toastMessage}>
+    <Layout
+      route={route}
+      navigate={navigate}
+      store={store}
+      toastMessage={toastMessage}
+      showToast={showToast}
+    >
       {renderPage()}
     </Layout>
   );

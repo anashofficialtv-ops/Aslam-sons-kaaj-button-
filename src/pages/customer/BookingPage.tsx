@@ -17,6 +17,8 @@ import {
 } from '../../utils/helpers';
 import { PaymentModal } from '../../components/PaymentModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { SmartNumberInput } from '../../components/SmartNumberInput';
+import { SpeakButton } from '../../components/SpeakButton';
 
 interface BookingPageProps {
   store: ShopStore;
@@ -42,7 +44,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
 
   const [mode, setMode] = useState<'minutes' | 'kaj'>('minutes');
   const [selectedMinutes, setSelectedMinutes] = useState<number>(30);
-  const [kajCountInput, setKajCountInput] = useState<string>('10');
+  const [kajCount, setKajCount] = useState<number>(10);
   const [selectedSlot, setSelectedSlot] = useState<string>('');
 
   const [customerName, setCustomerName] = useState('');
@@ -56,16 +58,16 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
     summaryLines: string[];
   } | null>(null);
 
-  const parsedKajCount = Math.max(1, parseInt(kajCountInput, 10) || 0);
+  const effectiveKajCount = Math.max(0, kajCount);
   const rawDurationMinutes =
     mode === 'minutes'
       ? selectedMinutes
-      : Math.max(1, Math.round(parsedKajCount * settings.minutesPerKaj));
+      : Math.max(1, Math.round(Math.max(1, effectiveKajCount) * settings.minutesPerKaj));
   const slotBlockMinutes = Math.max(10, Math.ceil(rawDurationMinutes / 10) * 10);
-  const estimatedAmount = Math.max(
-    1,
-    Math.round((rawDurationMinutes / 60) * settings.hourlyRate)
-  );
+  const estimatedAmount =
+    mode === 'kaj' && effectiveKajCount === 0
+      ? 0
+      : Math.max(1, Math.round((rawDurationMinutes / 60) * settings.hourlyRate));
 
   const allSlots = useMemo(
     () => generateTimeSlots(settings.openTime, settings.closeTime),
@@ -87,7 +89,6 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       const isSelfBooked = bookedSet.has(slot);
       const isSelfBlocked = blockedList.includes(slot);
 
-      // Check if starting at this slot fits the full duration without hitting closing time or another booked/blocked slot
       const needed = getSlotsForRange(slot, slotBlockMinutes);
       const exceedsClosing = slotMins + slotBlockMinutes > closeMins;
       const rangeConflicts = needed.some((s) => bookedSet.has(s) || blockedList.includes(s));
@@ -104,9 +105,18 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
 
       return { slot, unavailable, reason };
     });
-  }, [allSlots, selectedDate, todayISO, currentNowMins, bookedSet, blockedList, slotBlockMinutes, closeMins, isHoliday]);
+  }, [
+    allSlots,
+    selectedDate,
+    todayISO,
+    currentNowMins,
+    bookedSet,
+    blockedList,
+    slotBlockMinutes,
+    closeMins,
+    isHoliday,
+  ]);
 
-  // Clear selectedSlot if it became unavailable after changing date/duration
   const activeSlotObj = slotStatuses.find((s) => s.slot === selectedSlot);
   const effectiveSelectedSlot = activeSlotObj && !activeSlotObj.unavailable ? selectedSlot : '';
 
@@ -115,7 +125,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       setFormError('चुनी गई तारीख़ पर छुट्टी है, कृपया दूसरा दिन चुनें।');
       return false;
     }
-    if (mode === 'kaj' && (!kajCountInput || parsedKajCount < 1)) {
+    if (mode === 'kaj' && effectiveKajCount < 1) {
       setFormError('कृपया काज की सही गिनती डालें।');
       return false;
     }
@@ -146,7 +156,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       durationMinutes: rawDurationMinutes,
       slotBlockMinutes,
       bookingMode: mode,
-      kajCount: mode === 'kaj' ? parsedKajCount : 0,
+      kajCount: mode === 'kaj' ? effectiveKajCount : 0,
       amount: estimatedAmount,
       customerName,
       tailorName,
@@ -174,7 +184,9 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
             : `${res.booking.durationMinutes} मिनट`
         })`,
         `कुल रक़म: ${formatINR(res.booking.amount)}`,
-        `भुगतान: ${method === 'online' ? 'ऑनलाइन UPI (दुकानदार जाँच करेंगे)' : 'पैसे दुकान पर देंगे'}`,
+        `भुगतान: ${
+          method === 'online' ? 'ऑनलाइन UPI (दुकानदार जाँच करेंगे)' : 'पैसे दुकान पर देंगे'
+        }`,
       ],
     });
     showToast('बुकिंग पक्की हो गई! अब WhatsApp पर मैसेज भेजें।');
@@ -184,16 +196,22 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1
-            className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
-            style={headingStyle}
-          >
-            {t.bookingHeading}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t.bookingSub(formatINR(settings.hourlyRate))}
-          </p>
+        <div className="flex items-start gap-2.5">
+          <div>
+            <h1
+              className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
+              style={headingStyle}
+            >
+              {t.bookingHeading}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {t.bookingSub(formatINR(settings.hourlyRate))}
+            </p>
+          </div>
+          <SpeakButton
+            id="booking-header-voice"
+            text={`यहाँ से शर्ट, पैंट और कुर्ते के काज बटन की बुकिंग करें। पहले दिन चुनें, फिर मिनट या काज की गिनती चुनें, फिर खाली समय चुनकर अपना नाम और मोबाइल नंबर डालें। बुकिंग वाले का काम सबसे पहले होता है।`}
+          />
         </div>
         <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F3A] brown:bg-[#3B2214] text-[#F5D98B] text-xs sm:text-sm font-semibold border border-[#C99A2E]/40 self-start">
           <Award className="w-4 h-4 shrink-0" />
@@ -202,10 +220,16 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       </div>
 
       {/* Step 1: 7-Day Selector */}
-      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <Calendar className="w-4 h-4 text-[#C99A2E]" />
-          <span>{t.step1Day}</span>
+      <section className="relative z-10 rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <Calendar className="w-4 h-4 text-[#C99A2E]" />
+            <span>{t.step1Day}</span>
+          </div>
+          <SpeakButton
+            id="booking-step1-voice"
+            text="पहला कदम: आज से अगले सात दिनों में से वह दिन चुनें जिस दिन आपको काज बटन करवाना है।"
+          />
         </div>
         <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
           {days.map((d) => {
@@ -220,7 +244,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
                   setSelectedDate(d.iso);
                   setSelectedSlot('');
                 }}
-                className={`min-h-[68px] p-2 rounded-xl border text-center flex flex-col items-center justify-center transition ${
+                className={`relative z-10 min-h-[68px] p-2 rounded-xl border text-center flex flex-col items-center justify-center transition cursor-pointer ${
                   holiday
                     ? 'bg-slate-100 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-400 line-through cursor-not-allowed'
                     : active
@@ -228,9 +252,13 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
                     : 'bg-slate-50 dark:bg-[#081426] border-slate-200 dark:border-slate-700/80 hover:border-[#C99A2E]'
                 }`}
               >
-                <span className="text-[11px] opacity-85">{d.dayLabel}</span>
-                <span className="text-lg font-bold tabular-nums leading-tight">{d.dateNum}</span>
-                <span className="text-[11px] opacity-85">{holiday ? 'छुट्टी' : d.monthLabel}</span>
+                <span className="text-[11px] opacity-85 pointer-events-none">{d.dayLabel}</span>
+                <span className="text-lg font-bold tabular-nums leading-tight pointer-events-none">
+                  {d.dateNum}
+                </span>
+                <span className="text-[11px] opacity-85 pointer-events-none">
+                  {holiday ? 'छुट्टी' : d.monthLabel}
+                </span>
               </button>
             );
           })}
@@ -238,41 +266,47 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       </section>
 
       {/* Step 2: Mode Selection (Minutes vs Kaj Count) */}
-      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+      <section className="relative z-10 rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 text-sm font-bold">
             <Clock className="w-4 h-4 text-[#C99A2E]" />
             <span>{t.step2Mode}</span>
           </div>
-          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-[#081426] border border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('minutes');
-                setSelectedSlot('');
-              }}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                mode === 'minutes'
-                  ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326]'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {t.modeMinutes}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('kaj');
-                setSelectedSlot('');
-              }}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap ${
-                mode === 'kaj'
-                  ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326]'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {t.modeKaj}
-            </button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-[#081426] border border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('minutes');
+                  setSelectedSlot('');
+                }}
+                className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer ${
+                  mode === 'minutes'
+                    ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326]'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {t.modeMinutes}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('kaj');
+                  setSelectedSlot('');
+                }}
+                className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer ${
+                  mode === 'kaj'
+                    ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326]'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {t.modeKaj}
+              </button>
+            </div>
+            <SpeakButton
+              id="booking-step2-voice"
+              text="दूसरा कदम: आप सीधे मिनट के हिसाब से समय चुन सकते हैं या फिर काज गिनती से चुनकर अपने कपड़ों में कुल कितने काज हैं वह संख्या डाल सकते हैं।"
+            />
           </div>
         </div>
 
@@ -289,14 +323,18 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
                     setSelectedMinutes(min);
                     setSelectedSlot('');
                   }}
-                  className={`min-h-[60px] p-2.5 rounded-xl border text-center transition ${
+                  className={`relative z-10 min-h-[60px] p-2.5 rounded-xl border text-center transition cursor-pointer ${
                     active
                       ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] border-[#0B1F3A] dark:border-[#C99A2E]'
                       : 'bg-slate-50 dark:bg-[#081426] border-slate-200 dark:border-slate-700 hover:border-[#C99A2E]'
                   }`}
                 >
-                  <div className="text-sm font-bold tabular-nums">{min} मिनट</div>
-                  <div className="text-xs opacity-85 tabular-nums">{formatINR(price)}</div>
+                  <div className="text-sm font-bold tabular-nums pointer-events-none">
+                    {min} मिनट
+                  </div>
+                  <div className="text-xs opacity-85 tabular-nums pointer-events-none">
+                    {formatINR(price)}
+                  </div>
                 </button>
               );
             })}
@@ -307,26 +345,32 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                 कुल कितने काज हैं? (1 काज ≈ {settings.minutesPerKaj} मिनट)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={200}
-                value={kajCountInput}
-                onChange={(e) => {
-                  setKajCountInput(e.target.value);
+              <SmartNumberInput
+                value={kajCount}
+                onChange={(next) => {
+                  setKajCount(next);
                   setSelectedSlot('');
                 }}
-                className="w-full min-h-[46px] px-4 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-base font-bold tabular-nums"
+                min={1}
+                max={200}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="कुल काज की संख्या"
+                className="w-full min-h-[48px] px-4 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-base font-bold tabular-nums"
               />
             </div>
             <div className="rounded-xl bg-[#FAF8F2] dark:bg-[#081426] border border-slate-200 dark:border-slate-800 p-3.5 text-sm space-y-1">
               <div className="flex justify-between">
                 <span className="text-slate-600 dark:text-slate-400">अनुमानित समय:</span>
-                <span className="font-bold tabular-nums">≈ {rawDurationMinutes} मिनट</span>
+                <span className="font-bold tabular-nums">
+                  {effectiveKajCount > 0 ? `≈ ${rawDurationMinutes} मिनट` : '0 मिनट'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600 dark:text-slate-400">स्लॉट ब्लॉक:</span>
-                <span className="font-semibold tabular-nums">{slotBlockMinutes} मिनट</span>
+                <span className="font-semibold tabular-nums">
+                  {effectiveKajCount > 0 ? `${slotBlockMinutes} मिनट` : '—'}
+                </span>
               </div>
             </div>
           </div>
@@ -336,7 +380,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
         <div className="rounded-xl bg-[#F4F6FA] dark:bg-[#081426] border border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
           <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {mode === 'kaj'
-              ? `${parsedKajCount} काज · ≈ ${rawDurationMinutes} min`
+              ? `${effectiveKajCount} काज · ≈ ${effectiveKajCount > 0 ? rawDurationMinutes : 0} min`
               : `${selectedMinutes} min`}{' '}
             <span className="text-slate-400">·</span> ₹{settings.hourlyRate}/hr
           </div>
@@ -347,14 +391,19 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       </section>
 
       {/* Step 3: Time Slot Grid */}
-      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-          <h2 className="text-sm font-bold">
-            {t.step3Slot} ({formatTimeCompact(settings.openTime)} – {formatTimeCompact(settings.closeTime)})
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t.step3Hint}
-          </p>
+      <section className="relative z-10 rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold">
+              {t.step3Slot} ({formatTimeCompact(settings.openTime)} –{' '}
+              {formatTimeCompact(settings.closeTime)})
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t.step3Hint}</p>
+          </div>
+          <SpeakButton
+            id="booking-step3-voice"
+            text="तीसरा कदम: नीचे दिए गए समय में से कोई भी खाली समय चुनें। जो समय कटे हुए हैं वे बुक हो चुके हैं या बीत चुके हैं।"
+          />
         </div>
 
         {isHoliday ? (
@@ -372,7 +421,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
                   disabled={unavailable}
                   onClick={() => setSelectedSlot(slot)}
                   title={reason || formatTime12h(slot)}
-                  className={`min-h-[44px] px-2 py-2 rounded-xl border text-xs font-semibold tabular-nums transition ${
+                  className={`relative z-10 min-h-[48px] px-2 py-2 rounded-xl border text-xs font-semibold tabular-nums transition cursor-pointer ${
                     unavailable
                       ? 'bg-slate-100 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 line-through cursor-not-allowed'
                       : isSelected
@@ -389,8 +438,14 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
       </section>
 
       {/* Step 4: Customer Details & Submit */}
-      <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
-        <h2 className="text-sm font-bold">{t.step4Details}</h2>
+      <section className="relative z-10 rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold">{t.step4Details}</h2>
+          <SpeakButton
+            id="booking-step4-voice"
+            text="चौथा कदम: अपना नाम, टेलर या दुकान का नाम और दस अंकों का मोबाइल नंबर लिखें। फिर ऑनलाइन पैसे दें या पैसे दुकान पर दूँगा बटन दबाकर बुकिंग पक्की करें।"
+          />
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
@@ -401,7 +456,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="शाहिद अंसारी"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+              className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
             />
           </div>
           <div>
@@ -413,7 +468,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
               value={tailorName}
               onChange={(e) => setTailorName(e.target.value)}
               placeholder="रॉयल टेलर्स"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+              className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
             />
           </div>
           <div>
@@ -427,7 +482,7 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="98XXXXXXXX"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
+              className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
             />
           </div>
         </div>
@@ -456,9 +511,9 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
             onClick={() => {
               if (validateBooking()) setShowPaymentModal(true);
             }}
-            className="min-h-[48px] px-5 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+            className="relative z-10 min-h-[52px] px-5 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <Smartphone className="w-4 h-4" />
+            <Smartphone className="w-4 h-4 pointer-events-none" />
             <span>{t.payOnlineBtn(formatINR(estimatedAmount))}</span>
           </button>
 
@@ -467,9 +522,9 @@ export function BookingPage({ store, navigate, showToast }: BookingPageProps) {
             onClick={() => {
               if (validateBooking()) finalizeBooking('shop');
             }}
-            className="min-h-[48px] px-5 py-3 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+            className="relative z-10 min-h-[52px] px-5 py-3 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <Store className="w-4 h-4" />
+            <Store className="w-4 h-4 pointer-events-none" />
             <span>{t.payShopBtn(formatINR(estimatedAmount))}</span>
           </button>
         </div>

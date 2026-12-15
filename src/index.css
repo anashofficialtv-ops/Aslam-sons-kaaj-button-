@@ -92,6 +92,17 @@
   }
 }
 
+/* Mobile-first touch accuracy: eliminate 300ms delay & mis-shifted hitboxes */
+button,
+a,
+input,
+select,
+textarea,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(201, 154, 46, 0.2);
+}
+
 /* Smooth touch feedback and clean focus rings */
 button:focus-visible,
 a:focus-visible,

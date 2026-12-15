@@ -10,6 +10,8 @@ import {
   RotateCcw,
   Bold,
   Italic,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   AppRoute,
@@ -28,6 +30,8 @@ import {
   getTodayISO,
 } from '../../utils/helpers';
 import { ShopLivePreview } from '../../components/ShopLivePreview';
+import { SmartNumberInput } from '../../components/SmartNumberInput';
+import { SpeakButton } from '../../components/SpeakButton';
 import { AdminSubNav } from './AdminSubNav';
 
 interface AdminSettingsPageProps {
@@ -52,8 +56,9 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
   const {
     settings,
     updateSettings,
-    adminCreds,
-    updateAdminCredentials,
+    adminPin,
+    updateAdminPin,
+    logoutAdmin,
     setIsPreviewingAsCustomer,
   } = store;
 
@@ -77,8 +82,8 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
   const [newHoliday, setNewHoliday] = useState('');
   const [slotBlockDate, setSlotBlockDate] = useState(() => getTodayISO());
 
-  const [newAdminEmail, setNewAdminEmail] = useState(adminCreds.email);
-  const [newAdminPassword, setNewAdminPassword] = useState(adminCreds.password);
+  const [newPinInput, setNewPinInput] = useState(adminPin);
+  const [showPinInput, setShowPinInput] = useState(false);
 
   const slotsForBlocking = useMemo(
     () => generateTimeSlots(draft.openTime, draft.closeTime),
@@ -162,7 +167,17 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
 
   const handleSaveAll = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings(draft);
+    const sanitizedDraft: ShopSettings = {
+      ...draft,
+      hourlyRate: Math.max(1, draft.hourlyRate || 100),
+      minutesPerKaj: Math.max(0.5, draft.minutesPerKaj || 4.5),
+      penaltyPerDay: Math.max(0, draft.penaltyPerDay || 0),
+      graceDays: Math.max(0, draft.graceDays || 0),
+      normalDeliveryDays: Math.max(1, draft.normalDeliveryDays || 3),
+      emergencyDeliveryCharge: Math.max(0, draft.emergencyDeliveryCharge || 0),
+    };
+    setDraft(sanitizedDraft);
+    updateSettings(sanitizedDraft);
     showToast('सारी दुकानदार सेटिंग और फ़ॉन्ट स्टाइल सहेजी गईं!');
   };
 
@@ -173,13 +188,13 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
     navigate('/');
   };
 
-  const handleSaveCredentials = () => {
-    if (!newAdminEmail.trim() || newAdminPassword.length < 4) {
-      showToast('सही ईमेल और कम से कम 4 अक्षर का पासवर्ड डालें।');
+  const handleSavePin = () => {
+    if (!/^\d{4}$/.test(newPinInput)) {
+      showToast('कृपया सही 4 अंकों का नंबर PIN डालें (जैसे 7860)।');
       return;
     }
-    updateAdminCredentials(newAdminEmail, newAdminPassword);
-    showToast('दुकानदार लॉगिन ईमेल व पासवर्ड अपडेट हो गया!');
+    updateAdminPin(newPinInput);
+    showToast('दुकानदार का 4-अंकों का गुप्त PIN अपडेट हो गया!');
   };
 
   const currentBlockedForDate = draft.blockedSlots[slotBlockDate] || [];
@@ -218,7 +233,15 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
         </p>
       </div>
 
-      <AdminSubNav route={route} navigate={navigate} />
+      <AdminSubNav
+        route={route}
+        navigate={navigate}
+        onLogout={() => {
+          logoutAdmin();
+          showToast('दुकानदार लॉगआउट हो गया');
+          navigate('/');
+        }}
+      />
 
       {/* Live Preview System (always reflects unsaved draft edits instantly!) */}
       <ShopLivePreview
@@ -459,7 +482,13 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
 
         {/* 1. Core Contact, Rates, Timings & Delivery */}
         <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <h2 className="text-base font-bold">संपर्क, समय, डिलीवरी और रेट नियम</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold">संपर्क, समय, डिलीवरी और रेट नियम</h2>
+            <SpeakButton
+              id="admin-settings-rates-voice"
+              text="यहाँ से आप घंटे का रेट, एक काज का समय, उधार जुर्माना और डिलीवरी चार्ज बदल सकते हैं। किसी भी नंबर बॉक्स पर क्लिक करते ही पुराना शून्य हट जाएगा और आप आसानी से नया नंबर लिख सकते हैं।"
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
@@ -469,7 +498,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 type="text"
                 value={draft.whatsappNumber}
                 onChange={(e) => setDraft({ ...draft, whatsappNumber: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
               />
             </div>
 
@@ -481,7 +510,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 type="text"
                 value={draft.phoneDisplay}
                 onChange={(e) => setDraft({ ...draft, phoneDisplay: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
               />
             </div>
 
@@ -489,14 +518,14 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 घंटे का रेट (₹ प्रति घंटा)
               </label>
-              <input
-                type="number"
-                min={1}
+              <SmartNumberInput
                 value={draft.hourlyRate}
-                onChange={(e) =>
-                  setDraft({ ...draft, hourlyRate: Math.max(1, Number(e.target.value) || 100) })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, hourlyRate: next })}
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="घंटे का रेट"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
 
@@ -508,7 +537,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 type="time"
                 value={draft.openTime}
                 onChange={(e) => setDraft({ ...draft, openTime: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
               />
             </div>
 
@@ -520,7 +549,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 type="time"
                 value={draft.closeTime}
                 onChange={(e) => setDraft({ ...draft, closeTime: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
               />
             </div>
 
@@ -528,15 +557,15 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 एक काज का समय (मिनट)
               </label>
-              <input
-                type="number"
-                step="0.5"
-                min={0.5}
+              <SmartNumberInput
                 value={draft.minutesPerKaj}
-                onChange={(e) =>
-                  setDraft({ ...draft, minutesPerKaj: Math.max(0.5, Number(e.target.value) || 4.5) })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, minutesPerKaj: next })}
+                allowDecimal
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="एक काज का समय"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
 
@@ -544,14 +573,14 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 उधार जुर्माना (₹ प्रति दिन)
               </label>
-              <input
-                type="number"
-                min={0}
+              <SmartNumberInput
                 value={draft.penaltyPerDay}
-                onChange={(e) =>
-                  setDraft({ ...draft, penaltyPerDay: Math.max(0, Number(e.target.value) || 0) })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, penaltyPerDay: next })}
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="उधार जुर्माना"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
 
@@ -559,14 +588,14 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 उधार छूट के दिन (Grace Days)
               </label>
-              <input
-                type="number"
-                min={0}
+              <SmartNumberInput
                 value={draft.graceDays}
-                onChange={(e) =>
-                  setDraft({ ...draft, graceDays: Math.max(0, Number(e.target.value) || 0) })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, graceDays: next })}
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="उधार छूट के दिन"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
 
@@ -578,7 +607,7 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
                 type="text"
                 value={draft.timingsText}
                 onChange={(e) => setDraft({ ...draft, timingsText: e.target.value })}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
               />
             </div>
 
@@ -586,17 +615,14 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 सामान्य डिलीवरी समय (दिन)
               </label>
-              <input
-                type="number"
-                min={1}
+              <SmartNumberInput
                 value={draft.normalDeliveryDays}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    normalDeliveryDays: Math.max(1, Number(e.target.value) || 3),
-                  })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, normalDeliveryDays: next })}
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="सामान्य डिलीवरी दिन"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
 
@@ -604,17 +630,14 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 इमरजेंसी / फ़ास्ट डिलीवरी चार्ज (₹ उसी दिन)
               </label>
-              <input
-                type="number"
-                min={0}
+              <SmartNumberInput
                 value={draft.emergencyDeliveryCharge}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    emergencyDeliveryCharge: Math.max(0, Number(e.target.value) || 0),
-                  })
-                }
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
+                onChange={(next) => setDraft({ ...draft, emergencyDeliveryCharge: next })}
+                min={0}
+                emptyFallback={0}
+                placeholder="0"
+                ariaLabel="इमरजेंसी डिलीवरी चार्ज"
+                className="w-full min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm tabular-nums"
               />
             </div>
           </div>
@@ -891,38 +914,55 @@ export function AdminSettingsPage({ store, route, navigate, showToast }: AdminSe
         </div>
       </form>
 
-      {/* 6. Shopkeeper Login Credentials */}
+      {/* 6. Shopkeeper Secret 4-Digit PIN */}
       <section className="rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-        <h2 className="text-base font-bold">दुकानदार लॉगिन ईमेल व पासवर्ड बदलें</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              ईमेल पता
-            </label>
-            <input
-              type="email"
-              value={newAdminEmail}
-              onChange={(e) => setNewAdminEmail(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
-            />
+            <h2 className="text-base font-bold">दुकानदार का 4-अंकों का गुप्त PIN बदलें</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              लॉगिन खोलने के लिए ऊपर दुकान के नाम पर लगातार 5 बार टैप करें या लिंक में ?admin=true जोड़ें
+            </p>
           </div>
+          <SpeakButton
+            id="admin-settings-pin-voice"
+            text="यहाँ से आप अपना चार अंकों का गुप्त पिन बदल सकते हैं। आंख आइकन पर दबाकर पिन देख या छुपा सकते हैं। पिन बदलने के बाद पिन अपडेट करें बटन दबाएँ।"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              नया पासवर्ड
+              नया 4-अंकों का PIN
             </label>
-            <input
-              type="password"
-              value={newAdminPassword}
-              onChange={(e) => setNewAdminPassword(e.target.value)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin"
-            />
+            <div className="relative">
+              <input
+                type={showPinInput ? 'text' : 'password'}
+                inputMode="numeric"
+                maxLength={4}
+                value={newPinInput}
+                onChange={(e) => setNewPinInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+                placeholder="4 अंकों का PIN"
+                className="w-full min-h-[48px] pl-3.5 pr-12 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-base font-bold tracking-[0.25em] font-latin tabular-nums"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPinInput((prev) => !prev)}
+                aria-label={showPinInput ? 'PIN छुपाएँ' : 'PIN दिखाएँ'}
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 cursor-pointer"
+              >
+                {showPinInput ? (
+                  <EyeOff className="w-4 h-4 pointer-events-none" />
+                ) : (
+                  <Eye className="w-4 h-4 pointer-events-none" />
+                )}
+              </button>
+            </div>
           </div>
           <button
             type="button"
-            onClick={handleSaveCredentials}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[#0B1F3A] dark:border-[#C99A2E] text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] text-sm font-bold hover:bg-slate-100 dark:hover:bg-white/5"
+            onClick={handleSavePin}
+            className="min-h-[48px] px-4 py-2 rounded-xl border border-[#0B1F3A] dark:border-[#C99A2E] text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] text-sm font-bold hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
           >
-            पासवर्ड अपडेट करें
+            PIN अपडेट करें
           </button>
         </div>
       </section>

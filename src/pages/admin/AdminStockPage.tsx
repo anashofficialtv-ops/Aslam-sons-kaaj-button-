@@ -5,6 +5,8 @@ import { ShopStore } from '../../store/useShopStore';
 import { ProductMedia } from '../../components/ButtonLogo';
 import { compressImageFile, formatINR } from '../../utils/helpers';
 import { AdminSubNav } from './AdminSubNav';
+import { SmartNumberInput } from '../../components/SmartNumberInput';
+import { SpeakButton } from '../../components/SpeakButton';
 
 interface AdminStockPageProps {
   store: ShopStore;
@@ -121,23 +123,37 @@ export function AdminStockPage({ store, route, navigate, showToast }: AdminStock
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0B1F3A] dark:text-white">स्टॉक / सामान</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            नया सामान जोड़ें, फ़ोटो लगाएँ, रेट की लाइनें बदलें या स्टॉक अपडेट करें
-          </p>
+        <div className="flex items-start gap-2.5">
+          <div>
+            <h1 className="text-2xl font-bold text-[#0B1F3A] dark:text-white">स्टॉक / सामान</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              नया सामान जोड़ें, फ़ोटो लगाएँ, रेट की लाइनें बदलें या स्टॉक अपडेट करें
+            </p>
+          </div>
+          <SpeakButton
+            id="admin-stock-header-voice"
+            text="यह स्टॉक और सामान का रेट बदलने वाला सेक्शन है। किसी भी सामान पर बदलें दबाकर आप उसका रेट, क्वालिटी और स्टॉक बदल सकते हैं। रेट वाले बॉक्स में शून्य सिर्फ़ हल्का दिखेगा और क्लिक करते ही आप बिना रुकावट नया रेट लिख सकते हैं।"
+          />
         </div>
         <button
           type="button"
           onClick={openNewProduct}
-          className="min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] text-white dark:text-[#061326] text-sm font-bold inline-flex items-center justify-center gap-2 self-start sm:self-auto"
+          className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] text-white dark:text-[#061326] text-sm font-bold inline-flex items-center justify-center gap-2 self-start sm:self-auto cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 pointer-events-none" />
           <span>नया सामान जोड़ें</span>
         </button>
       </div>
 
-      <AdminSubNav route={route} navigate={navigate} />
+      <AdminSubNav
+        route={route}
+        navigate={navigate}
+        onLogout={() => {
+          store.logoutAdmin();
+          showToast('दुकानदार लॉगआउट हो गया');
+          navigate('/');
+        }}
+      />
 
       {/* Product Editor Modal/Panel */}
       {editing && (
@@ -213,14 +229,20 @@ export function AdminStockPage({ store, route, navigate, showToast }: AdminStock
 
               {/* Variants */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold">रेट की लाइनें ({editing.variants.length})</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold">रेट की लाइनें ({editing.variants.length})</h3>
+                    <SpeakButton
+                      id="admin-stock-rates-voice"
+                      text="रेट वाले बॉक्स पर क्लिक करके सीधा नया रेट डालें। शून्य अपने आप हट जाएगा और बैकस्पेस से बॉक्स पूरा खाली हो जाएगा।"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={addVariantRow}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#0B1F3A]/10 dark:bg-[#C99A2E]/20 text-[#0B1F3A] dark:text-[#E8C25B] text-xs font-bold inline-flex items-center gap-1"
+                    className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[#0B1F3A]/10 dark:bg-[#C99A2E]/20 text-[#0B1F3A] dark:text-[#E8C25B] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5 pointer-events-none" />
                     <span>नई लाइन जोड़ें</span>
                   </button>
                 </div>
@@ -259,15 +281,17 @@ export function AdminStockPage({ store, route, navigate, showToast }: AdminStock
                         </div>
 
                         <div>
-                          <label className="block text-[11px] text-slate-500 mb-0.5">रेट (₹, 0 = बाद में)</label>
-                          <input
-                            type="number"
-                            min={0}
+                          <label className="block text-[11px] text-slate-500 mb-0.5">
+                            रेट (₹, खाली = बाद में)
+                          </label>
+                          <SmartNumberInput
                             value={v.price}
-                            onChange={(e) =>
-                              updateVariantField(v.id, 'price', Math.max(0, Number(e.target.value) || 0))
-                            }
-                            className="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-700 text-xs tabular-nums"
+                            onChange={(next) => updateVariantField(v.id, 'price', next)}
+                            min={0}
+                            emptyFallback={0}
+                            placeholder="0"
+                            ariaLabel={`लाइन ${idx + 1} का रेट`}
+                            className="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums"
                           />
                         </div>
 

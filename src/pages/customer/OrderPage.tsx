@@ -2,9 +2,15 @@ import React, { useState } from 'react';
 import { Minus, Plus, Trash2, ShoppingBag, Smartphone, Store, Truck, Zap } from 'lucide-react';
 import { AppRoute, DeliveryType, PaymentMethod } from '../../types';
 import { ShopStore } from '../../store/useShopStore';
-import { buildOrderWhatsAppUrl, cleanPhone10, formatINR, getDeliveryLabel } from '../../utils/helpers';
+import {
+  buildOrderWhatsAppUrl,
+  cleanPhone10,
+  formatINR,
+  getDeliveryLabel,
+} from '../../utils/helpers';
 import { PaymentModal } from '../../components/PaymentModal';
 import { ConfirmationModal } from '../../components/ConfirmationModal';
+import { SpeakButton } from '../../components/SpeakButton';
 
 interface OrderPageProps {
   store: ShopStore;
@@ -13,7 +19,8 @@ interface OrderPageProps {
 }
 
 export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
-  const { cart, cartTotal, products, settings, updateCartItem, removeCartItem, createOrder, t } = store;
+  const { cart, cartTotal, products, settings, updateCartItem, removeCartItem, createOrder, t } =
+    store;
 
   const headingStyle: React.CSSProperties = settings.typography.headingColor
     ? { color: settings.typography.headingColor }
@@ -80,10 +87,16 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
       summaryLines: [
         `नाम: ${created.customerName} (${created.tailorName})`,
         `मोबाइल: ${created.phone}`,
-        `डिलीवरी: ${getDeliveryLabel(created.deliveryType, settings.normalDeliveryDays, settings.emergencyDeliveryCharge)}`,
+        `डिलीवरी: ${getDeliveryLabel(
+          created.deliveryType,
+          settings.normalDeliveryDays,
+          settings.emergencyDeliveryCharge
+        )}`,
         `कुल आइटम: ${created.items.reduce((s, i) => s + i.quantity, 0)}`,
         `कुल रक़म: ${formatINR(created.totalAmount)}`,
-        `भुगतान: ${method === 'online' ? 'ऑनलाइन UPI (दुकानदार जाँच करेंगे)' : 'पैसे दुकान पर देंगे'}`,
+        `भुगतान: ${
+          method === 'online' ? 'ऑनलाइन UPI (दुकानदार जाँच करेंगे)' : 'पैसे दुकान पर देंगे'
+        }`,
       ],
     });
     showToast('ऑर्डर दर्ज हो गया! अब WhatsApp पर मैसेज भेजें।');
@@ -111,36 +124,40 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
       title: t.deliveryNormalTitle(settings.normalDeliveryDays),
       desc: t.deliveryNormalDesc(settings.normalDeliveryDays),
       priceText: t.freeLabel,
-      icon: <Truck className="w-4 h-4" />,
+      icon: <Truck className="w-4 h-4 pointer-events-none" />,
     },
     {
       id: 'emergency',
       title: t.deliveryEmergencyTitle,
       desc: t.deliveryEmergencyDesc,
       priceText: `+${formatINR(settings.emergencyDeliveryCharge)}`,
-      icon: <Zap className="w-4 h-4" />,
+      icon: <Zap className="w-4 h-4 pointer-events-none" />,
     },
     {
       id: 'pickup',
       title: t.deliveryPickupTitle,
       desc: t.deliveryPickupDesc,
       priceText: t.freeLabel,
-      icon: <Store className="w-4 h-4" />,
+      icon: <Store className="w-4 h-4 pointer-events-none" />,
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1
-          className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
-          style={headingStyle}
-        >
-          {t.orderHeading}
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {t.orderSub}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1
+            className={`text-2xl text-[#0B1F3A] dark:text-white brown:text-[#2C1810] ${headingWeightClass}`}
+            style={headingStyle}
+          >
+            {t.orderHeading}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{t.orderSub}</p>
+        </div>
+        <SpeakButton
+          id="order-page-voice"
+          text="यह आपका ऑर्डर पेज है। यहाँ आप चुने हुए सामान की गिनती बदल सकते हैं, तीन दिन की मुफ़्त डिलीवरी या उसी दिन की इमरजेंसी डिलीवरी चुन सकते हैं, और अपना नाम व मोबाइल भरकर ऑर्डर भेज सकते हैं।"
+        />
       </div>
 
       {cart.length === 0 ? (
@@ -150,14 +167,12 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-bold">{t.cartEmptyTitle}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {t.cartEmptySub}
-            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{t.cartEmptySub}</p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/products')}
-            className="min-h-[46px] px-6 py-2.5 rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold"
+            className="min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold cursor-pointer"
           >
             {t.browseProductsBtn}
           </button>
@@ -171,7 +186,7 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
               <button
                 type="button"
                 onClick={() => navigate('/products')}
-                className="text-xs font-semibold text-[#9A6F10] dark:text-[#E8C25B] hover:underline"
+                className="min-h-[44px] px-2 text-xs font-semibold text-[#9A6F10] dark:text-[#E8C25B] hover:underline cursor-pointer"
               >
                 {t.addMoreItems}
               </button>
@@ -204,9 +219,9 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                             type="button"
                             onClick={() => updateCartItem(productObj, item.variantId, -1)}
                             aria-label="-"
-                            className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/10"
+                            className="min-h-[48px] min-w-[48px] rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
                           >
-                            <Minus className="w-4 h-4" />
+                            <Minus className="w-4 h-4 pointer-events-none" />
                           </button>
                           <span className="w-7 text-center text-sm font-bold tabular-nums">
                             {item.quantity}
@@ -215,9 +230,9 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                             type="button"
                             onClick={() => updateCartItem(productObj, item.variantId, 1)}
                             aria-label="+"
-                            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] flex items-center justify-center"
+                            className="min-h-[48px] min-w-[48px] rounded-xl bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] flex items-center justify-center cursor-pointer"
                           >
-                            <Plus className="w-4 h-4" />
+                            <Plus className="w-4 h-4 pointer-events-none" />
                           </button>
                         </>
                       )}
@@ -225,9 +240,9 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                         type="button"
                         onClick={() => removeCartItem(item.productId, item.variantId)}
                         aria-label="Remove"
-                        className="min-h-[40px] min-w-[40px] rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center ml-1"
+                        className="min-h-[48px] min-w-[48px] rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center justify-center ml-1 cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-4 h-4 pointer-events-none" />
                       </button>
                     </div>
                   </div>
@@ -271,7 +286,13 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
           <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0D1D34] border border-slate-200 dark:border-slate-800 p-5 space-y-5">
             {/* Delivery Selector */}
             <div className="space-y-2.5">
-              <h2 className="text-base font-bold">{t.chooseDeliveryTitle}</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold">{t.chooseDeliveryTitle}</h2>
+                <SpeakButton
+                  id="order-delivery-voice"
+                  text={`सामान्य डिलीवरी ${settings.normalDeliveryDays} दिन में मुफ़्त है। इमरजेंसी डिलीवरी उसी दिन होगी, जिसमें ${settings.emergencyDeliveryCharge} रुपये लगेंगे। या आप दुकान से खुद भी ले सकते हैं।`}
+                />
+              </div>
               <div className="space-y-2">
                 {deliveryOptions.map((opt) => {
                   const selected = deliveryType === opt.id;
@@ -280,13 +301,13 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                       key={opt.id}
                       type="button"
                       onClick={() => setDeliveryType(opt.id)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition flex items-start justify-between gap-3 ${
+                      className={`relative z-10 w-full min-h-[64px] text-left p-3.5 rounded-xl border transition flex items-start justify-between gap-3 cursor-pointer ${
                         selected
                           ? 'bg-[#0B1F3A] dark:bg-[#C99A2E] brown:bg-[#3B2214] text-white dark:text-[#061326] border-[#0B1F3A] dark:border-[#C99A2E] brown:border-[#3B2214]'
                           : 'bg-slate-50 dark:bg-[#081426] border-slate-200 dark:border-slate-700 hover:border-[#C99A2E]'
                       }`}
                     >
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start gap-2.5 min-w-0 pointer-events-none">
                         <span className="mt-0.5 shrink-0 opacity-90">{opt.icon}</span>
                         <div className="min-w-0">
                           <div className="text-sm font-bold leading-snug">{opt.title}</div>
@@ -302,7 +323,7 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                         </div>
                       </div>
                       <span
-                        className={`text-xs font-bold tabular-nums shrink-0 whitespace-nowrap mt-0.5 ${
+                        className={`text-xs font-bold tabular-nums shrink-0 whitespace-nowrap mt-0.5 pointer-events-none ${
                           selected
                             ? 'text-[#F5D98B] dark:text-[#061326]'
                             : opt.id === 'emergency'
@@ -330,7 +351,7 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="इमरान खान"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+                  className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>
 
@@ -343,7 +364,7 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                   value={tailorName}
                   onChange={(e) => setTailorName(e.target.value)}
                   placeholder="न्यू स्टार टेलर्स"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+                  className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>
 
@@ -358,7 +379,7 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="98XXXXXXXX"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
+                  className="w-full min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm font-latin tabular-nums"
                 />
               </div>
 
@@ -370,8 +391,8 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
                   rows={2}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
+                  placeholder="दुकान या घर का पता लिखें..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#081426] border border-slate-200 dark:border-slate-700 text-sm"
                 />
               </div>
             </div>
@@ -386,18 +407,18 @@ export function OrderPage({ store, navigate, showToast }: OrderPageProps) {
               <button
                 type="button"
                 onClick={handleChooseOnline}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                className="w-full min-h-[52px] px-4 py-3 rounded-xl bg-[#0B1F3A] hover:bg-[#13325C] dark:bg-[#C99A2E] dark:hover:bg-[#DDB145] brown:bg-[#3B2214] text-white dark:text-[#061326] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer"
               >
-                <Smartphone className="w-4 h-4" />
+                <Smartphone className="w-4 h-4 pointer-events-none" />
                 <span>{t.payOnlineBtn(formatINR(grandTotal))}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleChooseShop}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                className="w-full min-h-[52px] px-4 py-3 rounded-xl border border-[#0B1F3A]/30 dark:border-[#C99A2E]/50 text-[#0B1F3A] dark:text-[#E8C25B] brown:text-[#3B2214] hover:bg-slate-100 dark:hover:bg-white/5 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer"
               >
-                <Store className="w-4 h-4" />
+                <Store className="w-4 h-4 pointer-events-none" />
                 <span>
                   {needsAddress
                     ? t.payDeliveryShopBtn(formatINR(grandTotal))
